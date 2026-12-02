@@ -216,7 +216,7 @@ export function DecisionDialog({ action, task, request, officer, onConfirm, onCl
     return () => el.removeEventListener('close', close);
   }, []);
   const needsNote = action.id === 'return' || action.id === 'reject';
-  const [title, cta] = COPY[action.id] || [`${action.label}?`, action.label];
+  const [title, cta] = (!task.committee && COPY[action.id]) || [`${action.label}?`, action.label];
   const steps = nextSteps(task, action.id, request);
   if (action.id === 'assign' && officer) steps[0] = ['Officer review', `${officer} checks the request against the procurement checklist.`];
   return (

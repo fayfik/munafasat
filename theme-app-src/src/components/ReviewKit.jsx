@@ -9,7 +9,7 @@ export const isDone = (d) => !!d && ['accepted', 'modified', 'commented', 'flagg
 export const countDone = (keys, decisions) => keys.filter((k) => isDone(decisions[k])).length;
 
 /* Header for a review: title, description, progress, "Accept all remaining". */
-export function ReviewHeader({ title, desc, done, total, noun = 'items reviewed', allLabel = 'Accept all remaining', onAll, children }) {
+export function ReviewHeader({ title, desc, done, total, noun = 'items reviewed', doneLabel, allLabel = 'Accept all remaining', onAll, children }) {
   const complete = total > 0 && done === total;
   return (
     <div className="review-head">
@@ -23,7 +23,7 @@ export function ReviewHeader({ title, desc, done, total, noun = 'items reviewed'
       {total > 0 && (
         <div className="review-progress">
           <ProgressBar value={done} total={total} />
-          <span className={`t-caption-medium ${complete ? 'brand' : 'muted'}`}>{complete ? `All ${total} reviewed` : `${done} of ${total} ${noun}`}</span>
+          <span className={`t-caption-medium ${complete ? 'brand' : 'muted'}`}>{complete ? (doneLabel || `All ${total} reviewed`) : `${done} of ${total} ${noun}`}</span>
         </div>
       )}
       {children}

@@ -14,11 +14,13 @@ import { useQueue, QueueBar, AssignDialog } from './Queue.jsx';
 import { TechEval, Specialist, EaReview, Qualification, ProcQualification } from '../tasks/Reviews.jsx';
 import { GlReview, GlChanged, AssetTreatment } from '../tasks/Finance.jsx';
 import { Respond } from '../tasks/Respond.jsx';
+import { RaiseOpening, AssignCommittee, RecordBids, VerifyOpening, ApproveMom, FinancialOpening, CommitteeTab } from '../tasks/Committee.jsx';
 import { AiCard, AiSpark, AiTag } from './AiKit.jsx';
 import { executiveSummary } from '../data/aiContent.js';
 
-const BODIES = { respond: Respond, dept: DeptApproval, tech: TechEval, cyber: Specialist, bcm: Specialist, orm: Specialist, ea: EaReview, gl: GlReview, glchanged: GlChanged, assets: AssetTreatment, qual: Qualification, finqual: FinQual, procqual: ProcQualification, method: TlMethod, confirm: OfficerConfirm, doa: DoaApproval, price: EstimatedPrice, etimad: EtimadCreate };
-const STATUS = { respond: 'Returned to you', dept: 'Pending your decision', doa: 'Pending your decision', price: 'Pending your decision', method: 'Pending your decision', etimad: 'Ready to publish', glchanged: 'Changed after approval' };
+const BODIES = { respond: Respond, dept: DeptApproval, tech: TechEval, cyber: Specialist, bcm: Specialist, orm: Specialist, ea: EaReview, gl: GlReview, glchanged: GlChanged, assets: AssetTreatment, qual: Qualification, finqual: FinQual, procqual: ProcQualification, method: TlMethod, confirm: OfficerConfirm, doa: DoaApproval, price: EstimatedPrice, etimad: EtimadCreate,
+  'raise-opening': RaiseOpening, assign: AssignCommittee, record: RecordBids, verify: VerifyOpening, mom: ApproveMom, 'fin-opening': FinancialOpening };
+const STATUS = { respond: 'Returned to you', dept: 'Pending your decision', doa: 'Pending your decision', price: 'Pending your decision', method: 'Pending your decision', etimad: 'Ready to publish', glchanged: 'Changed after approval', 'raise-opening': 'Pending your action', assign: 'Pending your action', record: 'Pending your action', verify: 'Pending your verification', mom: 'Pending your approval', 'fin-opening': 'Pending your approval' };
 
 export function TaskDetail({ task, onComplete, panel, setPanel, onPickedUp, onBack }) {
   const { state, dispatch } = useStore();
@@ -121,7 +123,7 @@ export function TaskDetail({ task, onComplete, panel, setPanel, onPickedUp, onBa
             {state.delegation?.[actor.id]?.tasks.includes(task.id) && !done && <div className="banner"><Icon name="icon-user-assign" size={16} /><div className="banner-text t-body-small">This task is with <strong>{actorById(state.delegation[actor.id].to).name}</strong> — your inbox is delegated. Cancel the delegation to act on it yourself.</div></div>}
             <EtimadBanner req={request.id} />
             {!done && <QueueBar q={q} onAssign={() => setAssigning(true)} />}
-            <Segment label="Task sections" value={tab} onChange={(v) => { setTab(v); if (v !== 'details') setCommenting(false); }} items={[{ id: 'action', label: 'Required action' }, { id: 'details', label: 'Request details' }, { id: 'activity', label: 'Activity' }]} />
+            <Segment label="Task sections" value={tab} onChange={(v) => { setTab(v); if (v !== 'details') setCommenting(false); }} items={[{ id: 'action', label: 'Required action' }, ...(task.committee ? [{ id: 'committee', label: 'Committee' }] : []), { id: 'details', label: 'Request details' }, { id: 'activity', label: 'Activity' }]} />
             {done && (
               <div className="banner done-banner">
                 <Icon name="icon-check" size={16} />
@@ -131,7 +133,8 @@ export function TaskDetail({ task, onComplete, panel, setPanel, onPickedUp, onBa
               </div>
             )}
             <div className="panel" key={tab} role="tabpanel">
-              {tab === 'action' && <><ExecSummary request={request} type={task.type} /><fieldset className="plain-fieldset" disabled={readOnly}><Body /></fieldset></>}
+              {tab === 'action' && <>{!task.committee && <ExecSummary request={request} type={task.type} />}<fieldset className="plain-fieldset" disabled={readOnly}><Body /></fieldset></>}
+              {tab === 'committee' && <CommitteeTab />}
               {tab === 'details' && <RequestDetails />}
               {tab === 'activity' && <Activity task={task} request={request} />}
             </div>
