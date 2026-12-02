@@ -13,7 +13,7 @@ import {
   sheetOf, signed, techCriteria, techPassing, techTotal, needsWhy, evalVendors, sheetMissing, variance, isFlagged, prefPct, adjusted, ranking,
   roleOfStep, verifyRow, sign, fmtPct, riyadh,
 } from '../committee/evaluation.js';
-import { offerDocs, vendorInsight, aiWeighted } from '../committee/offerDocs.js';
+import { offerDocs, vendorInsight, aiWeighted, vendorIntel, legalInsight } from '../committee/offerDocs.js';
 import { useOpening, useCommitteeGate, Viewer, Pill, Card } from './Committee.jsx';
 
 const ROLE_PERSON = { technical: () => becPerson('technical'), legal: () => becPerson('legal'), finance: () => becPerson('finance') };
@@ -294,6 +294,106 @@ function DocRail({ docs, cur, onOpen, onPage, page }) {
   );
 }
 
+/* ── Vendor profile: existing SIDF vendor (history, active projects) or new (public web) ── */
+const STATUS_TONE = { 'on-track': ['green', 'On track'], 'at-risk': ['amber', 'At risk'], delayed: ['red', 'Delayed'], completed: ['gray', 'Completed'] };
+const Kpi = ({ k, v, sub }) => <div className="ev-kpi"><span className="t-caption muted">{k}</span><span className="t-body-medium">{v}</span>{sub && <span className="t-caption muted">{sub}</span>}</div>;
+const ReqIcon = ({ s }) => <span className={`ev-req ${s}`} aria-label={s}>{s === 'met' ? '✓' : s === 'gap' ? '✕' : '◐'}</span>;
+export function VendorProfile({ v, compact }) {
+  const x = vendorIntel(v); const years = new Date().getFullYear() - x.founded;
+  return (
+    <div className="stack-sm" data-vendor-profile={x.kind}>
+      <section className="ev-box flush">
+        <div className={`ev-intel-head t-caption-medium ${x.kind}`}>{x.kind === 'existing' ? `✓ Existing SIDF vendor · since ${x.sidf.since}` : <><AiSpark size={11} /> New to SIDF · profile built from the public web</>}</div>
+        <div className="ev-kpis three cm-pad">
+          <Kpi k="In market" v={`${years} yrs`} sub={`since ${x.founded}`} />
+          <Kpi k="Employees" v={x.employees} />
+          {x.sidf ? <>
+            <Kpi k="SIDF projects" v={x.sidf.projects} sub={`${x.sidf.active.length} active`} />
+            <Kpi k="On time" v={`${Math.round((x.sidf.onTime / x.sidf.projects) * 100)}%`} sub={`${x.sidf.onTime}/${x.sidf.projects}`} />
+            <Kpi k="Our rating" v={`${x.sidf.rating.toFixed(1)} ★`} sub={`${x.sidf.penalties} penalt${x.sidf.penalties === 1 ? 'y' : 'ies'}`} />
+            <Kpi k="Spend with SIDF" v={`${(x.sidf.spend / 1e6).toFixed(1)}M`} sub="SAR" />
+          </> : x.web && <>
+            <Kpi k="LinkedIn" v={x.web.linkedin.followers} sub="followers" />
+            <Kpi k="Headcount" v={x.web.linkedin.growth.split(' ')[0]} sub="12 months" />
+            <Kpi k="HQ" v={x.hq} />
+            <Kpi k="SIDF history" v="None" />
+          </>}
+        </div>
+        <div className="ev-intel-sec"><span className="t-caption-medium muted">Saudi presence</span><span className="cm-chips">{x.presence.map((pl) => <Pill key={pl}>📍 {pl}</Pill>)}</span></div>
+      </section>
+      {x.sidf && (
+        <section className="ev-box flush" data-sidf-projects>
+          <div className="ev-box-head"><span className="t-body-medium">Current projects with SIDF</span></div>
+          {x.sidf.active.map((pr) => { const [tone, label] = STATUS_TONE[pr.status]; return (
+            <div key={pr.name} className="ev-proj">
+              <span className="ev-row"><span className="t-body-small cm-grow">{pr.name}</span><Pill tone={tone}>{label}</Pill></span>
+              <span className="ev-row"><span className={`ev-proj-bar ${pr.status}`}><span style={{ width: `${pr.progress}%` }} /></span><span className="t-caption muted">{pr.progress}% · SAR {(pr.value / 1e6).toFixed(1)}M · ends {pr.end}</span></span>
+            </div>
+          ); })}
+          <p className="ev-note t-body-small"><strong>Last performance review:</strong> {x.sidf.lastNote.en}</p>
+        </section>
+      )}
+      {x.web && (
+        <section className="ev-box flush" data-web-intel>
+          <div className="ev-box-head"><span className="t-body-medium">From the web</span><span className="t-caption muted">Collected {x.web.crawled}</span></div>
+          <ul className="ev-news">{x.web.news.map((n) => <li key={n.title}><span className={`cm-dot ${n.tone === 'good' ? 'valid' : n.tone === 'bad' ? 'missing' : ''}`} /><span className="cm-grow"><span className="t-body-small">{n.title}</span><span className="t-caption muted">{n.source} · {n.date}</span></span></li>)}</ul>
+          <div className="ev-intel-sec"><span className="ev-cites">{x.web.sources.map((s2) => <span key={s2.url} className="ev-cite"><Icon name="icon-file" size={11} />{s2.label}</span>)}</span>
+            <span className="t-caption muted">Unverified public information — check before relying on it.</span></div>
+        </section>
+      )}
+      {!compact && (
+        <section className="ev-box">
+          <span className="t-caption-medium muted">Client portfolio</span>
+          <span className="cm-chips">{x.clients.map((c) => <Pill key={c}>{c}</Pill>)}</span>
+          <span className="t-caption-medium muted">Certifications</span>
+          <span className="cm-chips">{x.certifications.map((c) => <Pill key={c}>{c}</Pill>)}</span>
+          <span className="t-caption muted">Sample data in this prototype.</span>
+        </section>
+      )}
+    </div>
+  );
+}
+
+/* ── AI insights beside the evaluation ─────────────────────────────── */
+function InsightsPanel({ role, v, o, rfp, estimate, jump }) {
+  const ai = vendorInsight(v, rfp);
+  const peers = evalVendors(o, role);
+  const bars = role === 'finance' ? peers.map((x) => ({ x, val: x.price ?? 0 })).sort((a, b) => a.val - b.val) : peers.map((x) => ({ x, val: aiWeighted(x, rfp) })).sort((a, b) => b.val - a.val);
+  const max = Math.max(1, ...bars.map((b) => b.val));
+  const metN = ai.requirements.filter((r) => r.status === 'met').length;
+  const [sect, setSect] = useState('vendor');
+  return (
+    <div className="stack-sm" data-ai-insights>
+      <section className="ai-card ev-fit">
+        <span className="ev-row">
+          <span className="ev-ring" data-ai-match={ai.match}><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.5" fill="none" stroke="rgba(104,52,216,.15)" strokeWidth="3.5" /><circle cx="18" cy="18" r="15.5" fill="none" stroke="#6834d8" strokeWidth="3.5" strokeLinecap="round" strokeDasharray={`${(ai.match / 100) * 97.4} 97.4`} transform="rotate(-90 18 18)" /></svg><span className="t-body-medium">{ai.match}%</span></span>
+          <span className="cm-grow"><span className="t-caption-medium violet">Fit · {metN} of {ai.requirements.length} requirements</span><span className="t-body-small">{ai.en}</span></span>
+        </span>
+        <span className="cm-chips">{ai.bestAt.map((b) => <Pill key={b.en} tone="green" data-ai-best>✓ {b.en}</Pill>)}{ai.watch.map((b) => <Pill key={b.en} tone="amber" data-ai-watch>⚠ {b.en}</Pill>)}</span>
+      </section>
+      <div className="ev-mini-seg">{[['vendor', 'Who they are'], ['fit', role === 'legal' ? 'Certificates' : 'Fit to request']].map(([k, l]) => <button key={k} type="button" className={`t-body-small${sect === k ? ' on' : ''}`} onClick={() => setSect(k)} data-ins-sect={k}>{l}</button>)}</div>
+      {sect === 'vendor' ? <VendorProfile v={v} compact /> : <>
+        <section className="ev-box flush" data-ai-reqs>
+          {role === 'legal'
+            ? legalInsight(v, o).map((c) => <div key={c.doc.id} className="ev-check"><ReqIcon s={c.status === 'valid' ? 'met' : c.status === 'expired' ? 'partial' : 'gap'} /><span className="cm-grow"><span className="t-body-small">{c.doc.en}</span><span className="t-caption muted">{c.status === 'missing' ? 'Not found in the offer' : c.status === 'expired' ? `Expired ${c.date} — consider L-02` : `Valid until ${c.date}`}</span></span>{c.cite && <CiteChip c={{ ...c.cite, label: 'View' }} onJump={jump} />}</div>)
+            : ai.requirements.map((r) => <div key={r.en} className="ev-check" data-req={r.status}><ReqIcon s={r.status} /><span className="t-body-small cm-grow">{r.en}</span>{r.cite && <CiteChip c={{ ...r.cite, label: 'View' }} onJump={jump} />}</div>)}
+        </section>
+        <section className="ev-box" data-ai-peers>
+          <span className="t-body-medium">{role === 'finance' ? 'Price among compliant bidders' : 'AI estimate among bidders'}</span>
+          {bars.map(({ x, val }, i) => (
+            <div key={x.id} className="ev-peer">
+              <span className="ev-row t-caption"><span className={`cm-grow${x.id === v.id ? ' t-body-medium' : ' muted'}`}>{i + 1}. {x.name}</span><span>{role === 'finance' ? fmtSar(val) : val}</span></span>
+              <span className={`ev-peer-bar${x.id === v.id ? ' me' : ''}`}><span style={{ width: `${(val / max) * 100}%` }} /></span>
+            </div>
+          ))}
+          {role === 'finance' && estimate ? <span className="t-caption muted">Estimate {fmtSar(estimate)}</span> : null}
+        </section>
+      </>}
+      <span className="t-caption muted">AI suggests — you score and sign.</span>
+    </div>
+  );
+}
+
 /* ── Evaluation workspace: documents · viewer · evaluate ───────────── */
 function EvalPage({ role, vid, onClose, onNext, onSwitch }) {
   const { task, o, rfp, setSheet, setEval, ev, log } = useEval();
@@ -308,6 +408,7 @@ function EvalPage({ role, vid, onClose, onNext, onSwitch }) {
   const [docId, setDocId] = useState(first);
   const [page, setPage] = useState(0); const [hl, setHl] = useState(); const [nav, setNav] = useState(0);
   const [confirm, setConfirm] = useState(false);
+  const [pane, setPane] = useState('evaluate');
   const go = (pg, block) => { setPage(pg); setHl(block); setNav((n) => n + 1); };
   useEffect(() => { const k = (e) => { if (e.key === 'Escape' && !confirm) onClose(); }; window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, [confirm]);
   useEffect(() => { if (!hl) return; const id = setTimeout(() => setHl(undefined), 2600); return () => clearTimeout(id); }, [hl]);
@@ -351,12 +452,15 @@ function EvalPage({ role, vid, onClose, onNext, onSwitch }) {
             <Initials name={v.name} />
             <span className="cm-grow"><span className="t-body-medium">{v.name}</span><span className="t-caption muted">CR {v.cr} · Bidder {idx + 1} of {vs.length}</span></span>
           </div>
+          <div className="ev-mini-seg ev-pane" role="tablist">{[['evaluate', 'Evaluate'], ['insights', 'AI insights']].map(([k, l]) => <button key={k} type="button" role="tab" aria-selected={pane === k} className={`t-body-small${pane === k ? ' on' : ''}`} onClick={() => setPane(k)} data-pane={k}>{k === 'insights' && <AiSpark size={11} />}{l}</button>)}</div>
           <div className="ev-side-body">
+            {pane === 'insights' ? <InsightsPanel role={role} v={v} o={o} rfp={rfp} estimate={task.amount} jump={jump} /> : <>
             {s.sig && <Stamp sig={s.sig} />}
             {lastVoid && !s.sig && <div className="banner warn t-body-small" data-voided><div className="banner-text"><strong>Your earlier signature was voided</strong> · {lastVoid.reason} · {lastVoid.by}, {riyadh(lastVoid.at)}</div></div>}
             {role === 'technical' && <TechInputs s={s} v={v} rfp={rfp} ro={ro} set={set} jump={jump} others={vs.length - 1} />}
             {role === 'legal' && <LegalInputs s={s} v={v} ro={ro} set={set} />}
             {role === 'finance' && <FinInputs s={s} v={v} estimate={task.amount} ro={ro} set={set} />}
+            </>}
           </div>
           {!s.sig && <div className="ev-side-foot t-body-small" data-eval-missing>{miss.length ? <span><span className="cm-dot expired" /> <strong>Before you sign:</strong> {miss.map((m) => m.en).join(' · ')}</span> : <span className="brand-text">✓ Ready to sign</span>}</div>}
         </aside>
@@ -574,7 +678,7 @@ function VendorDossier({ v, rank, onClose, onSelect, selected }) {
         <header className="ev-dossier-head">
           <div className="ev-row">
             <Initials name={v.name} />
-            <span className="cm-grow"><span className="ev-row"><span className="t-heading">{v.name}</span>{rank && <Pill tone={rank === 1 ? 'violet' : 'gray'}>Rank #{rank}</Pill>}</span><span className="t-caption muted">CR {v.cr}{v.bidNo ? ` · ${v.bidNo}` : ''}</span></span>
+            <span className="cm-grow"><span className="ev-row"><span className="t-heading">{v.name}</span>{rank && <Pill tone={rank === 1 ? 'violet' : 'gray'}>Rank #{rank}</Pill>}{vendorIntel(v).kind === 'existing' ? <Pill tone="green">Existing SIDF vendor</Pill> : <Pill tone="amber">New to SIDF</Pill>}</span><span className="t-caption muted">CR {v.cr}{v.bidNo ? ` · ${v.bidNo}` : ''}</span></span>
             <button type="button" className="icon-btn" onClick={onClose} aria-label="Close"><Icon name="icon-x" size={18} /></button>
           </div>
           <div className="ev-kpis four">{[['Technical', techTotal(tech, rfp).toFixed(1)], ['Legal', legal.compliant === false ? 'Not compliant' : legal.sig ? 'Compliant' : '—'], ['Evaluated price', fmtSar(price)], ['AI fit', `${ai.match}%`]].map(([k, val]) => <div key={k} className="ev-kpi"><span className="t-caption muted">{k}</span><span className="t-body-medium">{val}</span></div>)}</div>
@@ -584,6 +688,7 @@ function VendorDossier({ v, rank, onClose, onSelect, selected }) {
           {tab === 'overview' && <>
             <section className="ai-card"><span className="ai-tag t-caption-medium"><AiSpark size={11} />AI summary</span><span className="t-body-small">{ai.en}</span>
               <span className="cm-chips">{ai.bestAt.map((b) => <Pill key={b.en} tone="green">✓ {b.en}</Pill>)}{ai.watch.map((b) => <Pill key={b.en} tone="amber">⚠ {b.en}</Pill>)}</span></section>
+            <VendorProfile v={v} />
           </>}
           {tab === 'technical' && <>
             {cs.map((c) => { const sc = tech.scores?.[c.key]; const a = ai.criteria[c.key]; return (
@@ -648,7 +753,8 @@ export function BecSelect() {
             {rk.ordered.map((x, i) => { const on = sel === x.v.id; return (
               <tr key={x.v.id} className={`click${on ? ' sel' : ''}`} onClick={() => setDossier(x.v.id)} data-dossier-open={x.v.id}>
                 <td><span className={`ev-rank${i === 0 ? ' first' : ''}`}>{i + 1}</span></td>
-                <td><span className="ev-row"><span className="t-body-medium">{x.v.name}</span>{i === 0 && <Pill tone="violet" data-top-ranked>Top ranked</Pill>}{on && <Pill tone="blue" data-selected>✓ Selected</Pill>}</span></td>
+                <td><span className="ev-row"><span className="t-body-medium">{x.v.name}</span>{i === 0 && <Pill tone="violet" data-top-ranked>Top ranked</Pill>}{on && <Pill tone="blue" data-selected>✓ Selected</Pill>}</span>
+                  <span className="t-caption muted">{(() => { const it = vendorIntel(x.v); return it.kind === 'existing' ? `SIDF vendor · ${it.sidf.projects} projects · ${it.sidf.rating.toFixed(1)}★` : 'New to SIDF'; })()}</span></td>
                 <td className="ev-c t-body-medium">{techTotal(sheetOf(o, 'technical', x.v.id), rfp).toFixed(1)}</td>
                 <td className="ev-c">{vendorInsight(x.v, rfp).match}%</td>
                 <td className="num t-body-medium">{fmtSar(x.adj)}</td>
