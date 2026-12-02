@@ -59,3 +59,36 @@ export const ctask = (task, request, opening) => ({
   entity: { ref: request.id, titleEn: request.projectEn || request.project },
   rfp: { ...COMMITTEE_RFP, opening },
 });
+
+/** The opening a committee task works on: its own saved copy, else what the previous step handed over once done, else the seed. */
+export function openingFor(task, state) {
+  const n = stepNo(task);
+  const own = state.rfp[task.id]?.opening;
+  if (own) return own;
+  for (let k = n - 1; k >= 16; k--) {
+    const id = `TSK-4433-${k}`;
+    if (state.rfp[id]?.opening && (state.done[id] || state.rfp[id].reopened)) return state.rfp[id].opening;
+    if (state.rfp[id]?.opening) break; // the step before was worked on but not finished — fall back to the seed
+  }
+  return seedOpening(n);
+}
+
+/** What completing a step writes onto the opening (design-review's committee hand-offs). */
+export function finalizeOpening(task, o) {
+  const at = new Date().toISOString();
+  switch (task.type) {
+    case 'record': return { ...o, recordedAt: at };
+    case 'mom': return { ...o, momAt: at, bec: o.bec ?? becSeats(), eval: o.eval ?? { sheets: {} } };
+    case 'tech-report': {
+      const ev = o.eval ?? { sheets: {} };
+      const pass = (v) => techTotalOf(ev.sheets.technical?.[v.id]) >= COMMITTEE_RFP.techPassing;
+      return { ...o, vendors: o.vendors.map((v) => ({ ...v, techPass: pass(v) })), eval: { ...ev, techReport: { sig: { by: TECH_MANAGER, role: { en: 'Technical report approver', ar: '' }, committee: { en: 'Bid Evaluation Committee', ar: '' }, at } } } };
+    }
+    case 'fin-opening': return { ...o, financial: { ...(o.financial ?? {}), momAt: at } };
+    default: return o;
+  }
+}
+const techTotalOf = (s) => {
+  const cs = COMMITTEE_RFP.evaluation; const w = cs.reduce((a, c) => a + c.weight, 0);
+  return cs.reduce((a, c, i) => a + (s?.scores?.[i]?.score ?? 0) * c.weight, 0) / w;
+};
