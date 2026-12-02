@@ -25,6 +25,10 @@ export const WORKFLOW = [
   { id: 'doa', name: 'DOA approval', who: 'Abdullah Al-Qahtani' },
   { id: 'price', name: 'Estimated price approval', who: 'Saad Al-Malki · Director' },
   { id: 'etimad', name: 'Create in Etimad', who: 'Mohammed Al-Harbi' },
+  { id: 'd-raise', name: 'Direct purchase offers', who: 'Yasser Al-Ghamdi · DPEC', dp: true },
+  { id: 'd-assign', name: 'Confirm committee', who: 'Fahad Al-Rasheed · DPEC Chairman', dp: true },
+  { id: 'd-eval', name: 'Offers & technical result', who: 'Lina Al-Shammari · Officer & Technical', dp: true },
+  { id: 'd-select', name: 'Vendor selection', who: 'Fahad Al-Rasheed · DPEC Chairman', dp: true },
   { id: 'c-raise', name: 'Bid opening form', who: 'Yasser Al-Ghamdi · BOC' },
   { id: 'c-assign', name: 'Confirm committee', who: 'Mansour Al-Harbi · BOC Chairman' },
   { id: 'c-record', name: 'Record the bids', who: 'Hessa Al-Mutairi · Secretary' },
@@ -41,6 +45,8 @@ export const WORKFLOW = [
 
 const A = (id, label, variant = 'primary', extra = {}) => ({ id, label, variant, ...extra });
 const APPROVE = A('approve', 'Approve');
+/** A direct-purchase committee task on REQ-4490 (design-review DP flow). */
+const D = (n, type, step, title, hint, act, label, role) => ({ id: `TSK-4490-${n}`, req: 'REQ-4490', type, step, title, due: '03 Dec 2026', left: '20h left', hours: 20, unread: true, committee: true, committeeRole: role, hint, actions: [A(act, label)] });
 /** A committee task on the demo request (design-review tasks 16–27). */
 const C = (n, type, step, title, hint, act, label, role) => ({ id: `TSK-4433-${n}`, req: 'REQ-4433', type, step, title, due: '04 Dec 2026', left: n < 20 ? '20h left' : '1d 20h left', hours: n < 20 ? 20 : 44, unread: true, committee: true, committeeRole: role, hint, actions: [A(act, label)] });
 const RETURN = A('return', 'Return', 'secondary');
@@ -95,6 +101,10 @@ export const TASKS = [
   C(24, 'legal-eval', 'c-legal', 'Check legal compliance', 'Check each technically passing offer for legal compliance and sign. Non-compliant offers are excluded from ranking.', 'tofinance', 'Send to Finance', 'BEC · Legal member'),
   C(25, 'fin-rank', 'c-finrank', 'Evaluate prices and rank offers', 'Enter each compliant offer’s evaluated price and preferences, sign, and send the ranking.', 'ranking', 'Send ranking', 'BEC · Finance member'),
   C(26, 'proc-verify', 'c-procverify', 'Verify the evaluation', 'Check what each step produced for every vendor, tick them as verified, and send to the Chairman.', 'tochair', 'Send to Chairman', 'BEC · Procurement member'),
+  D(16, 'raise-opening', 'd-raise', 'Direct purchase: raise the offers', 'Upload Etimad’s offers report or enter the offers, then send the case to the DP Evaluation Committee.', 'send', 'Send to committee', 'DPEC · Procurement member'),
+  D(17, 'assign', 'd-assign', 'Direct purchase: confirm the committee', 'Confirm the standing members and nominate the Technical member for this case.', 'seat', 'Confirm committee', 'DPEC · Chairman'),
+  D(18, 'dp-evaluate', 'd-eval', 'Direct purchase: record offers and technical result', 'Check each offer’s documents and price; the Technical member enters pass or fail.', 'tochair', 'Send to Chairman', 'DPEC · Officer'),
+  D(19, 'dp-select', 'd-select', 'Direct purchase: select the vendor', 'Offers ranked by price among technically passing bidders. Special DP: the vendor goes to Qualification next.', 'toqual', 'Send to Qualification', 'DPEC · Chairman'),
   C(27, 'bec-select', 'c-select', 'Select the vendor', 'Open each ranked vendor, select one with a reason, and send the ranked list to Qualification.', 'toqual', 'Send to Qualification', 'BEC · Chairman'),
 ];
 
@@ -124,6 +134,10 @@ const COMMITTEE_NEXT = {
   'c-finrank': [['Verification', 'Yasser Al-Ghamdi checks every step for every vendor.'], ['Selection', 'Khalid Al-Zahrani (BEC Chairman) selects the vendor.']],
   'c-procverify': [['Selection', 'Khalid Al-Zahrani (BEC Chairman) reviews each vendor and selects one with a reason.']],
   'c-select': [['Qualification', 'The ranked list and the selection go to the Qualification Committee.'], ['Requester notified', 'Ibrahim Al-Rashid sees the selected vendor in My Requests.']],
+  'd-raise': [['Committee confirmed', 'Fahad Al-Rasheed (DPEC Chairman) confirms the members and nominates the Technical member.'], ['Offers recorded', 'Lina Al-Shammari records documents, prices and the technical result.']],
+  'd-assign': [['Offers recorded', 'Lina Al-Shammari records documents and prices; the Technical member enters pass or fail.'], ['Selection', 'You select the vendor.']],
+  'd-eval': [['Selection', 'Fahad Al-Rasheed (DPEC Chairman) selects among technically passing offers.']],
+  'd-select': [['Qualification', 'Special direct purchase — the selected vendor goes to the Qualification Committee.'], ['Requester notified', 'Waleed Al-Rasheed sees the selected vendor in My Requests.']],
   'c-finopen': [['Legal compliance', 'Reem Al-Saleh checks the passing bidders’ legal documents.'], ['Price evaluation', 'Finance applies local-content and SME preferences and ranks the offers.']],
 };
 

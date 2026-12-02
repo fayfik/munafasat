@@ -11,11 +11,12 @@ import { useStore } from '../state/store.jsx';
 import { useRfp } from '../lib/procRules.js';
 import { downloadPdf } from '../lib/pdf.js';
 import {
-  ALTERNATES, REPLACE_REASONS, SEAT_LABEL, COMMITTEE_LABEL, DOC_ITEMS, DOC_STATUS, ETIMAD_BIDDERS,
+  ALTERNATES, REPLACE_REASONS, suggestedVendor, specialDp, SEAT_LABEL, COMMITTEE_LABEL, DOC_ITEMS, DOC_STATUS, ETIMAD_BIDDERS,
   envelopeOf, priceSealed, etimadSession, vendorFrom, members, attending, seatOf, vendorDocs, vendorReady, committeeNeeds, fmtSar,
 } from '../committee/committee.js';
 import { offerDocs, offerFiles, classified } from '../committee/offerDocs.js';
-import { ctask, openingFor } from '../committee/seed.js';
+import { ctask, openingFor, isDp, DP_BIDDERS } from '../committee/seed.js';
+import { CaseStory } from './CaseStory.jsx';
 
 const now = () => new Date().toISOString();
 const fmtDate = (iso) => (iso ? new Date(iso.length === 10 ? `${iso}T12:00:00` : iso).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '—');
@@ -91,21 +92,24 @@ const vendorStatus = (v, o, r) => {
 
 /* ── 16 · Raise bid opening form ───────────────────────────────────── */
 export function RaiseOpening() {
+  const { task } = useTask();
   const { o, set, setVendor, rfp, ct } = useOpening();
   const needs = useCommitteeGate(ct);
+  const dp = isDp(task);
   const [open, setOpen] = useState(null);
-  const read = useStepper(3, 420, () => set({ ...etimadSession(), source: { kind: 'upload', fileName: `Etimad_opening_report_${rfp.etimad.ref}.pdf`, at: now() }, vendors: ETIMAD_BIDDERS.map(vendorFrom) }));
+  const read = useStepper(3, 420, () => set(dp ? { source: { kind: 'upload', fileName: `Etimad_offers_report_${rfp.etimad.ref}.pdf`, at: now() }, vendors: DP_BIDDERS.map(vendorFrom) }
+    : { ...etimadSession(), source: { kind: 'upload', fileName: `Etimad_opening_report_${rfp.etimad.ref}.pdf`, at: now() }, vendors: ETIMAD_BIDDERS.map(vendorFrom) }));
   const add = () => { const id = `v${Date.now()}`; set({ vendors: [...o.vendors, { id, name: '', cr: '', docs: {} }] }); setOpen(id); };
   const bonds = o.vendors.reduce((a, v) => a + (v.bond?.amount ?? 0), 0);
   const short = o.vendors.filter((v) => v.validityDays && v.validityDays < 90);
   return (
     <div className="stack" data-raise-opening>
-      <ReviewHeader title="Raise the bid opening form" desc="Bidding has closed in Etimad. Upload Etimad’s opening report — the session, bidders and bid bonds are read for you — or enter them, then send the case to the committee." done={needs.done} total={needs.total} noun="ready" doneLabel="Ready to send" />
+      <ReviewHeader title={dp ? 'Raise the offers to the DP committee' : 'Raise the bid opening form'} desc={dp ? 'Offers have closed in Etimad. Upload Etimad’s offers report — the bidders are read for you — or enter them, then send the case to the DP Evaluation Committee.' : 'Bidding has closed in Etimad. Upload Etimad’s opening report — the session, bidders and bid bonds are read for you — or enter them, then send the case to the committee.'} done={needs.done} total={needs.total} noun="ready" doneLabel="Ready to send" />
       {!o.source && !read.running && (
         <div className="cm-choice">
           <button type="button" className="cm-drop ai" onClick={read.start} data-upload-etimad>
             <Icon name="icon-upload" size={22} />
-            <span className="t-body-medium">Upload Etimad opening report</span>
+            <span className="t-body-medium">{dp ? 'Upload Etimad offers report' : 'Upload Etimad opening report'}</span>
             <span className="t-body-small muted">PDF or Excel exported from Etimad. AI reads the session, every bidder, bid numbers, submission times and bid bonds.</span>
             <span className="ai-tag t-caption-medium"><AiSpark size={12} />AI extraction</span>
           </button>
@@ -194,15 +198,15 @@ function ReplaceDialog({ seat, onClose, onSave }) {
   );
 }
 export function AssignCommittee() {
-  const { o, setSeat, ct } = useOpening();
+  const { o, set, setSeat, ct } = useOpening();
   const needs = useCommitteeGate(ct);
   const [replacing, setReplacing] = useState(null);
   return (
     <div className="stack" data-assign-committee>
-      <ReviewHeader title="Confirm the committee" desc="Members come from this year’s roster. Replace a seat only for this case, with a reason; untick anyone not attending." done={attending(o).length} total={members(o).length} noun="members attending" doneLabel={`All ${members(o).length} members attending`} />
+      <ReviewHeader title={o.committee === 'dpec' ? 'Confirm the committee and nominate the Technical member' : 'Confirm the committee'} desc="Members come from this year’s roster. Replace a seat only for this case, with a reason; untick anyone not attending." done={attending(o).length} total={members(o).length} noun="members attending" doneLabel={`All ${members(o).length} members attending`} />
       <Card id="seats" flush title={COMMITTEE_LABEL[o.committee].en} aside={<Pill>Annual roster 2026</Pill>}>
         <ul className="cm-list">
-          {o.seats.map((s) => (
+          {o.seats.filter((s) => s.role !== 'technical').map((s) => (
             <li key={s.role} className="cm-row" data-seat={s.role}>
               <span className="t-label muted cm-role">{SEAT_LABEL[s.role].en}</span>
               <span className="cm-grow"><Person p={s.person} sub={s.replaced ? `Replacing ${s.replaced.from.name} · ${s.replaced.reason}` : undefined} /></span>
@@ -212,6 +216,18 @@ export function AssignCommittee() {
           ))}
         </ul>
       </Card>
+      {o.committee === 'dpec' && (
+        <Card id="technical" title="Technical member for this case" aside={seatOf(o, 'technical') ? <Pill tone="green">Nominated</Pill> : <Pill tone="amber">Required</Pill>}>
+          <span className="t-body-small muted">The one seat chosen per case — the specialist who matches this request.</span>
+          <div className="cm-pick3" data-technical>
+            {(ALTERNATES.technical ?? []).map((p) => { const on = seatOf(o, 'technical')?.person.id === p.id; return (
+              <label key={p.id} className={`cm-option${on ? ' on' : ''}`} data-tech-pick={p.id}>
+                <input type="radio" className="sr-only" checked={on} onChange={() => set((c) => ({ seats: [...c.seats.filter((x) => x.role !== 'technical'), { role: 'technical', person: p, attending: true }] }))} /><Person p={p} sub={p.dept} />
+              </label>
+            ); })}
+          </div>
+        </Card>
+      )}
       {needs.missing.length > 0 && <p className="t-body-small amber">{needs.missing[0].en}.</p>}
       {replacing && <ReplaceDialog seat={replacing} onClose={() => setReplacing(null)}
         onSave={(p, reason) => { setSeat(replacing.role, { person: p, replaced: { from: replacing.replaced?.from ?? replacing.person, reason }, attending: true }); setReplacing(null); }} />}
@@ -319,7 +335,7 @@ function BidRegister({ start, onClose }) {
     <div className="cm-register" data-bid-register>
       <header className="cm-register-head">
         <button type="button" className="icon-btn" onClick={onClose} aria-label="Back to task" data-register-close><Icon name="icon-arrow-left" size={18} /></button>
-        <span className="cm-grow"><span className="t-caption muted">{task.req} · {rfp.etimad.ref}</span><span className="t-title">Bid register</span></span>
+        <span className="cm-grow"><span className="t-caption muted">{task.req} · {rfp.etimad.ref}</span><span className="t-title">{o.committee === 'dpec' ? 'Offer register' : 'Bid register'}</span></span>
         {sealed && <Pill tone="violet" data-sealed>Technical opening · prices sealed</Pill>}
         {o.intake && <Pill tone="violet"><AiSpark size={10} />AI sorted {o.intake.files} files</Pill>}
         <Bar done={ready} total={o.vendors.length} />
@@ -347,6 +363,13 @@ function BidRegister({ start, onClose }) {
                 {!v.files && <button type="button" className="link-btn t-body-small" onClick={() => setVendor(v.id, { docs: Object.fromEntries(DOC_ITEMS.filter((d) => d.required).map((d) => [d.id, 'valid'])) })} data-all-valid>Mark required as valid</button>}</div>
               {DOC_ITEMS.map((d) => <DocRow key={d.id} item={d} value={v.docs[d.id]} file={v.files?.find((f) => f.item === d.id)} picked={item === d.id} onPick={() => pick(d.id)} onConfirm={() => confirm(d.id)} onSet={(s) => setVendor(v.id, { docs: { ...v.docs, [d.id]: s } })} />)}
             </section>
+            {o.committee === 'dpec' && (
+              <section className="proc-card" data-tech-result>
+                <h3 className="t-title" style={{ margin: 0 }}>Technical result</h3>
+                <span className="cm-seg">{[[true, 'Pass'], [false, 'Fail']].map(([k, l]) => <button key={l} type="button" className={`${k ? 'valid' : 'missing'}${v.techPass === k ? ' on' : ''}`} aria-pressed={v.techPass === k} onClick={() => setVendor(v.id, { techPass: k })} data-tech={k ? 'pass' : 'fail'}>{l}</button>)}</span>
+                <Input value={v.techNote ?? ''} onChange={(e) => setVendor(v.id, { techNote: e.target.value })} placeholder="Short justification" data-tech-note />
+              </section>
+            )}
             <section className="proc-card">
               <h3 className="t-title" style={{ margin: 0 }}>Note on this offer</h3>
               <TextArea rows={2} value={v.note ?? ''} onChange={(e) => setVendor(v.id, { note: e.target.value })} placeholder="Optional — anything the committee should know" />
@@ -389,6 +412,7 @@ export function VendorTable({ o, rfp, showPrice, showTech, onOpen }) {
 export function RecordBids() {
   const { o, rfp, set, ct } = useOpening();
   useCommitteeGate(ct);
+  const dp = o.committee === 'dpec';
   const [open, setOpen] = useState(null);
   const ready = o.vendors.filter((v) => vendorReady(v, o, rfp)).length;
   const sealed = priceSealed(o, rfp);
@@ -404,7 +428,7 @@ export function RecordBids() {
   const label = (id) => DOC_ITEMS.find((d) => d.id === id)?.en;
   return (
     <div className="stack" data-record-bids>
-      <ReviewHeader title="Record the bids" desc="Upload all offer packages from Etimad. AI sorts every file by bidder and document type, reads expiry dates and pre-fills the checklist — you confirm." done={ready} total={o.vendors.length} noun="bidders checked" doneLabel={`All ${o.vendors.length} bidders checked`}>
+      <ReviewHeader title={dp ? 'Record offers and the technical result' : 'Record the bids'} desc={dp ? 'Upload the offer packages — AI sorts each file by bidder and type and pre-checks it. Confirm, record prices and the technical result.' : 'Upload all offer packages from Etimad. AI sorts every file by bidder and document type, reads expiry dates and pre-fills the checklist — you confirm.'} done={ready} total={o.vendors.length} noun="bidders checked" doneLabel={`All ${o.vendors.length} bidders checked`}>
         <div><Btn variant={o.intake && review.length ? 'primary' : 'secondary'} onClick={() => setOpen({ vid: review[0]?.v.id ?? o.vendors[0]?.id })} data-open-register>{o.intake ? 'Open register' : 'Check manually'}</Btn></div>
       </ReviewHeader>
       {!o.intake && !run.running && (
@@ -428,7 +452,7 @@ export function RecordBids() {
           )}
         </section>
       )}
-      <VendorTable o={o} rfp={rfp} showPrice={!sealed} onOpen={(i) => setOpen({ vid: o.vendors[i].id })} />
+      <VendorTable o={o} rfp={rfp} showPrice={!sealed} showTech={dp} onOpen={(i) => setOpen({ vid: o.vendors[i].id })} />
       {o.source?.fileName && <p className="t-caption muted"><Icon name="icon-file" size={12} /> {o.source.fileName}</p>}
       {open && <BidRegister start={open} onClose={() => setOpen(null)} />}
     </div>
@@ -535,25 +559,85 @@ export function FinancialOpening() {
   );
 }
 
-/* ── Committee tab: who sits, where the case is, the documents ─────── */
-export function CommitteeTab({ after }) {
-  const { o, rfp } = useOpening();
-  const bec = o.bec;
+/* ── DP · Select vendor (Chairman) ─────────────────────────────────── */
+export function DpSelect() {
+  const { task } = useTask();
+  const { o, set, ct } = useOpening();
+  useCommitteeGate(ct);
+  const sug = suggestedVendor(o);
+  const special = specialDp(o);
+  const pick = o.dp?.selected;
+  const ranked = useMemo(() => [...o.vendors].sort((a, b) => (a.techPass === false ? 1 : 0) - (b.techPass === false ? 1 : 0) || (a.price ?? 9e15) - (b.price ?? 9e15)), [o.vendors]);
   return (
-    <div className="stack" data-committee-tab>
-      <Card id="case" title="Case">
-        <dl className="kv-tiles">
-          {[['Etimad reference', rfp.etimad.ref], ['Envelopes', envelopeOf(rfp) === 'two' ? 'Two — technical first' : 'One'], ['Opening', `${fmtDate(o.openingDate)}${o.openingTime ? ` · ${o.openingTime}` : ''}`], ['Bidders', o.vendors.length || '—'], ['Technical passing score', `${rfp.techPassing}%`], ['MoM', o.momAt ? `Approved ${fmtDate(o.momAt)}` : 'Not yet']].map(([k, v]) => <div key={k}><dt className="t-caption muted">{k}</dt><dd className="t-body-medium">{v}</dd></div>)}
-        </dl>
+    <div className="stack" data-dp-select>
+      <ReviewHeader title="Select the vendor" desc="The offers are ranked by price among technically passing bidders. Confirm the suggestion, or pick another with a reason." done={0} total={0} />
+      <div className={`banner ${special ? 'amber-banner' : 'brand'}`} data-dp-route={special ? 'special' : 'normal'}>
+        <Icon name={special ? 'icon-warn-amber' : 'icon-check'} size={16} />
+        <div className="banner-text t-body-small">{special
+          ? <><strong>Special direct purchase</strong> · goes to the Qualification Committee next{o.dp?.specialWhy && <span className="muted"> · {o.dp.specialWhy.en}</span>}</>
+          : <><strong>Normal direct purchase</strong> · goes straight to final approval</>}</div>
+      </div>
+      <Card id="offers" flush title="Offers">
+        <ul className="cm-list">
+          {ranked.map((v, i) => (
+            <li key={v.id}>
+              <label className={`cm-row${v.techPass === false ? ' muted-row' : ' cm-pickable'}${pick === v.id ? ' picked' : ''}`} data-dp-vendor={v.id}>
+                <input type="radio" name={`dp-${task.id}`} className="cm-radio" disabled={v.techPass === false} checked={pick === v.id} onChange={() => set((c) => ({ dp: { ...(c.dp ?? {}), selected: v.id, at: now() } }))} />
+                <span className="t-caption muted cm-num">{i + 1}</span>
+                <span className="cm-grow"><span className="t-body-medium">{v.name}</span>{v.techNote && <span className="t-caption muted">{v.techNote}</span>}</span>
+                {v.id === sug?.id && <Pill tone="violet" data-suggested><AiSpark size={10} />Lowest passing</Pill>}
+                {v.techPass === false ? <Pill tone="red">Failed technical</Pill> : <Pill tone="green">Passed</Pill>}
+                <span className="t-body-medium num cm-price-col">{fmtSar(v.price)}</span>
+              </label>
+            </li>
+          ))}
+        </ul>
       </Card>
-      <Card id="boc" flush title={COMMITTEE_LABEL.boc.en}>
-        <ul className="cm-list">{o.seats.map((s) => <li key={s.role} className="cm-row"><span className="t-label muted cm-role">{SEAT_LABEL[s.role].en}</span><span className="cm-grow"><Person p={s.person} /></span>{s.role !== 'chairman' && s.role !== 'secretary' && !s.attending ? <Pill>Not attending</Pill> : s.approval === 'approved' ? <Pill tone="green">Approved</Pill> : null}</li>)}</ul>
-      </Card>
-      {bec && <Card id="bec" flush title={COMMITTEE_LABEL.bec.en}>
-        <ul className="cm-list">{bec.map((s) => <li key={s.role} className="cm-row"><span className="t-label muted cm-role">{s.role[0].toUpperCase() + s.role.slice(1)}</span><span className="cm-grow"><Person p={s.person} /></span></li>)}</ul>
-      </Card>}
-      {o.vendors.length > 0 && <VendorTable o={o} rfp={rfp} showPrice={!priceSealed(o, rfp)} showTech={o.vendors.some((v) => v.techPass != null)} />}
-      {after?.(o)}
+      {pick && pick !== sug?.id && (
+        <Card id="dp-reason" title="Why not the lowest passing offer?">
+          <Input value={o.dp?.reason ?? ''} onChange={(e) => set((c) => ({ dp: { ...(c.dp ?? {}), reason: e.target.value } }))} placeholder="Required" data-dp-reason />
+        </Card>
+      )}
+      <p className="t-body-small muted" style={{ margin: 0 }}>Estimated value: <strong>{fmtSar(ct.amount)}</strong></p>
+    </div>
+  );
+}
+
+/* ── Committee tab: case story, who sits, signatures, documents ────── */
+export function CommitteeTab({ after }) {
+  const { task } = useTask();
+  const { o, rfp } = useOpening();
+  const ref = task.req;
+  const docs = [
+    [o.committee === 'dpec' ? 'Etimad offers report' : 'Etimad opening report', o.source?.fileName],
+    ...(o.committee === 'dpec' ? [] : [
+      ['Bid opening MoM', o.momAt ? `MoM_opening_${ref}.pdf` : undefined],
+      ['Technical evaluation report', o.eval?.techReport?.sig ? `Technical_report_${ref}.pdf` : undefined],
+      ['Financial opening MoM', o.financial?.momAt ? `MoM_financial_${ref}.pdf` : undefined],
+    ]),
+  ];
+  const order = ['chairman', 'secretary', 'legal', 'finance', 'procurement', 'technical'];
+  const seats = [...o.seats].sort((a, b) => order.indexOf(a.role) - order.indexOf(b.role));
+  return (
+    <div className="cm-tab-grid" data-committee-tab>
+      <CaseStory />
+      <div className="stack">
+        <Card id="seats" flush title={COMMITTEE_LABEL[o.committee].en} aside={<Pill>Annual roster 2026</Pill>}>
+          <ul className="cm-list">{seats.map((s) => (
+            <li key={s.role} className="cm-row" data-committee-seat={s.role}><span className="t-label muted cm-role">{SEAT_LABEL[s.role].en}</span>
+              <span className="cm-grow"><Person p={s.person} sub={s.replaced ? `Replacing ${s.replaced.from.name} · ${s.replaced.reason}` : undefined} /></span>
+              {s.role === 'technical' ? <Pill tone="blue">Nominated</Pill> : !s.attending ? <Pill>Not attending</Pill> : s.approval === 'approved' ? <Pill tone="green">Approved</Pill> : s.approval === 'returned' ? <Pill tone="red">Returned</Pill> : null}</li>
+          ))}</ul>
+        </Card>
+        {o.bec && <Card id="bec" flush title={COMMITTEE_LABEL.bec.en} aside={<Pill>Annual roster 2026</Pill>}>
+          <ul className="cm-list">{o.bec.map((s) => <li key={s.role} className="cm-row" data-bec-seat={s.role}><span className="t-label muted cm-role">{s.role[0].toUpperCase() + s.role.slice(1)}</span><span className="cm-grow"><Person p={s.person} /></span>{s.role === 'technical' && <Pill tone="blue">Nominated</Pill>}</li>)}</ul>
+        </Card>}
+        {after?.(o)}
+        <Card id="docs" flush title="Documents">
+          <ul className="cm-list">{docs.map(([k, f]) => <li key={k} className="cm-row t-body-small"><Icon name="icon-file" size={14} /><span className="cm-grow">{k}</span>{f ? <span className="muted">{f}</span> : <span className="muted">Not yet</span>}</li>)}</ul>
+        </Card>
+        {o.vendors.length > 0 && <VendorTable o={o} rfp={rfp} showPrice={!priceSealed(o, rfp)} showTech={o.vendors.some((v) => v.techPass != null)} />}
+      </div>
     </div>
   );
 }

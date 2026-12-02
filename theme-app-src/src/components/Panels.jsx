@@ -9,14 +9,17 @@ import { useActor } from '../state/actor.jsx';
 /* Workflow state for a request, seen from the task's step. */
 export function processFor(task, request, me, store) {
   const step = task.type === 'respond' ? TASKS.find((t) => t.id === task.from)?.step || 'dept' : task.step;
-  const cur = WORKFLOW.findIndex((s) => s.id === step);
-  return WORKFLOW.map((s, i) => {
+  // A direct purchase goes to the DP committee; a tender to the opening and evaluation committees.
+  const dp = request.id === 'REQ-4490';
+  const flow = WORKFLOW.filter((s) => (dp ? !s.id.startsWith('c-') : !s.dp));
+  const cur = flow.findIndex((s) => s.id === step);
+  return flow.map((s, i) => {
     let who = s.id === 'submitted' ? request.requester.name : s.who;
     // Team steps: whoever holds this request's task, or the team queue.
     const team = teamOfStep(s.id);
     const t = team && store && TASKS.find((x) => x.req === request.id && x.step === s.id && x.type !== 'glchanged');
     if (t) { const h = assigneeOf(t, store); who = h ? `${actorById(h).name} · ${team.name}` : `${team.name} team queue`; }
-    const state = i < cur ? 'done' : i === cur ? 'current' : (WORKFLOW[cur].group && s.group === WORKFLOW[cur].group) ? 'parallel' : 'upcoming';
+    const state = i < cur ? 'done' : i === cur ? 'current' : (flow[cur]?.group && s.group === flow[cur].group) ? 'parallel' : 'upcoming';
     if (state === 'current' && me && (!store || !t || assigneeOf(t, store) === me.id)) who = `${me.name} (you)`;
     return { ...s, who, state, when: s.id === 'submitted' ? request.submitted.at.split(',')[0] : null };
   });

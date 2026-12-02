@@ -15,6 +15,7 @@ import {
 } from '../committee/evaluation.js';
 import { offerDocs, vendorInsight, aiWeighted, vendorIntel, legalInsight } from '../committee/offerDocs.js';
 import { useOpening, useCommitteeGate, Viewer, Pill, Card } from './Committee.jsx';
+import { Onboarding, introSeen, markIntroSeen } from './Onboarding.jsx';
 
 const ROLE_PERSON = { technical: () => becPerson('technical'), legal: () => becPerson('legal'), finance: () => becPerson('finance') };
 const initials = (n = '') => n.split(/\s+/).filter((w) => /^[A-Z]/.test(w)).slice(0, 2).map((w) => w[0]).join('');
@@ -395,7 +396,7 @@ function InsightsPanel({ role, v, o, rfp, estimate, jump }) {
 }
 
 /* ── Evaluation workspace: documents · viewer · evaluate ───────────── */
-function EvalPage({ role, vid, onClose, onNext, onSwitch }) {
+function EvalPage({ role, vid, onClose, onNext, onSwitch, onHelp }) {
   const { task, o, rfp, setSheet, setEval, ev, log } = useEval();
   const ro0 = !!document.querySelector('.plain-fieldset:disabled');
   const vs = evalVendors(o, role);
@@ -410,7 +411,7 @@ function EvalPage({ role, vid, onClose, onNext, onSwitch }) {
   const [confirm, setConfirm] = useState(false);
   const [pane, setPane] = useState('evaluate');
   const go = (pg, block) => { setPage(pg); setHl(block); setNav((n) => n + 1); };
-  useEffect(() => { const k = (e) => { if (e.key === 'Escape' && !confirm) onClose(); }; window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, [confirm]);
+  useEffect(() => { const k = (e) => { if (e.key === 'Escape' && !confirm && !document.querySelector('.onb')) onClose(); }; window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, [confirm]);
   useEffect(() => { if (!hl) return; const id = setTimeout(() => setHl(undefined), 2600); return () => clearTimeout(id); }, [hl]);
   if (!v) return null;
   const doc = docs.find((d) => d.id === docId) ?? docs[0];
@@ -439,6 +440,7 @@ function EvalPage({ role, vid, onClose, onNext, onSwitch }) {
         </span>
         <span className="ev-head-actions">
           <span className="t-caption muted">{nSigned} of {vs.length} signed</span>
+          <button type="button" className="icon-btn ev-help" onClick={onHelp} title="How evaluation works" aria-label="How evaluation works" data-eval-help><Icon name="icon-info" size={18} /></button>
           {!ro && <Btn variant="secondary" onClick={() => set({})} data-save-draft>Save draft</Btn>}
           {!ro && <Btn variant="primary" disabled={miss.length > 0} onClick={() => setConfirm(true)} data-sign>{idx < vs.length - 1 ? 'Sign and next vendor' : 'Sign'}</Btn>}
           {s.sig && <Pill tone="green">🔒 Signed · read-only</Pill>}
@@ -483,7 +485,8 @@ export function VendorEvalTask() {
   const out = o.vendors.filter((v) => !vs.some((x) => x.id === v.id));
   const [gate, setGate] = useState(null);
   const [openId, setOpenId] = useState(null);
-  const begin = (vid) => { if (verified.has(task.id)) setOpenId(vid); else setGate(vid); };
+  const [help, setHelp] = useState(false);
+  const begin = (vid) => { if (verified.has(task.id)) setOpenId(vid); else setGate({ stage: introSeen(role) ? 'otp' : 'intro', vid }); };
   const n = vs.filter((v) => signed(sheetOf(o, role, v.id))).length;
   const nextUnsigned = (from) => { const i = vs.findIndex((x) => x.id === from); return [...vs.slice(i + 1), ...vs.slice(0, i + 1)].find((x) => x.id !== from && !signed(sheetOf(o, role, x.id)))?.id; };
   const ro = !!document.querySelector('.plain-fieldset:disabled');
@@ -499,7 +502,7 @@ export function VendorEvalTask() {
   return (
     <div className="stack" data-vendor-eval={role}>
       <ReviewHeader title={head[0]} desc={head[1]} done={n} total={vs.length} noun="signed" doneLabel={`All ${vs.length} signed`}>
-        {n < vs.length && <div><Btn variant="primary" onClick={() => begin(nextUnsigned() ?? vs[0].id)} data-eval-start>{n ? 'Continue with next vendor' : 'Start evaluating'}</Btn></div>}
+        <div className="row-gap">{n < vs.length && <Btn variant="primary" onClick={() => begin(nextUnsigned() ?? vs[0].id)} data-eval-start>{n ? 'Continue with next vendor' : 'Start evaluating'}</Btn>}<Btn variant="ghost" onClick={() => setHelp(true)} data-how>How it works</Btn></div>
       </ReviewHeader>
       <section className="proc-card cm-flush">
         <ul className="cm-list">
@@ -520,8 +523,10 @@ export function VendorEvalTask() {
         {out.length > 0 && <div className="ev-out t-caption" data-eval-out><strong>Not in scope:</strong>{out.map((v) => <span key={v.id}>{v.name} · {v.techPass === false ? 'failed technical' : 'not compliant'}</span>)}</div>}
       </section>
       {role === 'finance' && <RankingCard ro={ro} />}
-      {gate && <OtpDialog person={ROLE_PERSON[role]()} count={vs.length} onClose={() => setGate(null)} onOk={() => { verified.add(task.id); setOpenId(gate); setGate(null); }} />}
-      {openId && <EvalPage key={openId} role={role} vid={openId} onClose={() => setOpenId(null)} onSwitch={(to) => setOpenId(to)} onNext={(from) => setOpenId(nextUnsigned(from) ?? null)} />}
+      {gate?.stage === 'intro' && <Onboarding role={role} roleLabel={ROLE_LABEL[role].en} vendors={vs.length} mode="first" onClose={() => { markIntroSeen(role); setGate(null); }} onDone={() => { markIntroSeen(role); setGate({ stage: 'otp', vid: gate.vid }); }} />}
+      {gate?.stage === 'otp' && <OtpDialog person={ROLE_PERSON[role]()} count={vs.length} onClose={() => setGate(null)} onOk={() => { verified.add(task.id); setOpenId(gate.vid); setGate(null); }} />}
+      {help && <Onboarding role={role} roleLabel={ROLE_LABEL[role].en} vendors={vs.length} mode="info" onClose={() => setHelp(false)} onDone={() => setHelp(false)} />}
+      {openId && <EvalPage key={openId} role={role} vid={openId} onHelp={() => setHelp(true)} onClose={() => setOpenId(null)} onSwitch={(to) => setOpenId(to)} onNext={(from) => setOpenId(nextUnsigned(from) ?? null)} />}
     </div>
   );
 }
