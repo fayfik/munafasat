@@ -25,10 +25,24 @@ export const WORKFLOW = [
   { id: 'doa', name: 'DOA approval', who: 'Abdullah Al-Qahtani' },
   { id: 'price', name: 'Estimated price approval', who: 'Saad Al-Malki · Director' },
   { id: 'etimad', name: 'Create in Etimad', who: 'Mohammed Al-Harbi' },
+  { id: 'c-raise', name: 'Bid opening form', who: 'Yasser Al-Ghamdi · BOC' },
+  { id: 'c-assign', name: 'Confirm committee', who: 'Mansour Al-Harbi · BOC Chairman' },
+  { id: 'c-record', name: 'Record the bids', who: 'Hessa Al-Mutairi · Secretary' },
+  { id: 'c-verify', name: 'Members verify', who: 'BOC members' },
+  { id: 'c-mom', name: 'Bid opening MoM', who: 'Mansour Al-Harbi · BOC Chairman' },
+  { id: 'c-techeval', name: 'Technical scoring', who: 'Sara Al-Zahrani · BEC' },
+  { id: 'c-techreport', name: 'Technical report approval', who: 'Ahmed Al-Mansour' },
+  { id: 'c-finopen', name: 'Financial opening', who: 'Mansour Al-Harbi · BOC Chairman' },
+  { id: 'c-legal', name: 'Legal compliance', who: 'Reem Al-Saleh · BEC' },
+  { id: 'c-finrank', name: 'Price evaluation & ranking', who: 'Abdulrahman Al-Qahtani · BEC' },
+  { id: 'c-procverify', name: 'Evaluation verified', who: 'Yasser Al-Ghamdi · BEC' },
+  { id: 'c-select', name: 'Vendor selection', who: 'Khalid Al-Zahrani · BEC Chairman' },
 ];
 
 const A = (id, label, variant = 'primary', extra = {}) => ({ id, label, variant, ...extra });
 const APPROVE = A('approve', 'Approve');
+/** A committee task on the demo request (design-review tasks 16–27). */
+const C = (n, type, step, title, hint, act, label, role) => ({ id: `TSK-4433-${n}`, req: 'REQ-4433', type, step, title, due: '04 Dec 2026', left: n < 20 ? '20h left' : '1d 20h left', hours: n < 20 ? 20 : 44, unread: true, committee: true, committeeRole: role, hint, actions: [A(act, label)] });
 const RETURN = A('return', 'Return', 'secondary');
 const REJECT = A('reject', 'Reject', 'danger');
 
@@ -69,6 +83,13 @@ export const TASKS = [
     hint: 'Approve the estimated price as Director of IT & Digital. After your approval the Procurement Officer creates the request in Etimad.', actions: [APPROVE] },
   { id: 'TSK-4433-15', assignee: 'officer', req: 'REQ-4433', type: 'etimad', step: 'etimad', title: 'Create in Etimad', due: '15 Nov 2026', left: '3d 17h left', hours: 89,
     hint: 'The request and its estimated price are approved. Create the competition in Etimad with the approved settings and record the Etimad reference.', actions: [A('publish', 'Mark as published')] },
+  // ── Committee stage after Etimad publish (design-review Epics C5–F) ──
+  C(16, 'raise-opening', 'c-raise', 'Raise bid opening form', 'Bidding has closed in Etimad. Upload Etimad’s opening report or enter the bidders, then send the case to the Bid Opening Committee.', 'send', 'Send to committee', 'BOC · Procurement member'),
+  C(17, 'assign', 'c-assign', 'Confirm the Bid Opening Committee', 'Members come from this year’s roster. Replace a seat for this case if needed and confirm who attends.', 'seat', 'Confirm committee', 'BOC · Chairman'),
+  C(18, 'record', 'c-record', 'Record the bids', 'Check each bidder’s documents against the Etimad report. Two envelopes: prices stay sealed.', 'forward', 'Send for verification', 'BOC · Secretary'),
+  C(19, 'verify', 'c-verify', 'Verify the bid opening', 'Attending members declare no conflict of interest, check the register and approve.', 'verify', 'Complete verification', 'BOC · Member'),
+  C(20, 'mom', 'c-mom', 'Approve the bid opening MoM', 'Add your comments, approve the MoM and send the technical offers to the Bid Evaluation Committee.', 'approve', 'Approve & send to BEC', 'BOC · Chairman'),
+  C(23, 'fin-opening', 'c-finopen', 'Open the financial offers', 'The technical report is approved. Record the prices of the technically passing bidders; the others stay sealed.', 'approve', 'Approve financial opening', 'BOC · Chairman'),
 ];
 
 /* The requester's "Respond to review comments" task appears when a reviewer returns a request
@@ -85,6 +106,15 @@ export function respondTasks(state) {
 export const allTasks = (state) => [...TASKS, ...respondTasks(state)];
 export const taskById = (id, state) => TASKS.find((t) => t.id === id) || respondTasks(state).find((t) => t.id === id);
 
+const COMMITTEE_NEXT = {
+  'c-raise': [['Committee confirmed', 'Mansour Al-Harbi (Chairman) confirms who sits on the Bid Opening Committee for this case.'], ['Bids recorded', 'The Secretary checks each bidder’s documents against the Etimad report.']],
+  'c-assign': [['Bids recorded', 'Hessa Al-Mutairi (Secretary) records the bids; prices stay sealed.'], ['Members verify', 'Each attending member declares no conflict of interest and approves.']],
+  'c-record': [['Members verify', 'Attending members check the register and approve, or return it with a reason.'], ['MoM approval', 'The Chairman approves the bid opening MoM.']],
+  'c-verify': [['MoM approval', 'Once every attending member approves, the Chairman approves the MoM.'], ['Technical evaluation', 'The Bid Evaluation Committee scores the technical offers.']],
+  'c-mom': [['Sent to the BEC', 'The technical offers go to the Bid Evaluation Committee — prices stay sealed.'], ['Technical scoring', 'Sara Al-Zahrani scores each offer against the criteria.']],
+  'c-finopen': [['Legal compliance', 'Reem Al-Saleh checks the passing bidders’ legal documents.'], ['Price evaluation', 'Finance applies local-content and SME preferences and ranks the offers.']],
+};
+
 // What happens after each decision (shown in the confirmation dialog).
 export function nextSteps(task, action, request) {
   if (action === 'resubmit') {
@@ -95,6 +125,7 @@ export function nextSteps(task, action, request) {
       ['Then', 'The approval continues from where it was returned.'],
     ];
   }
+  if (task.committee && COMMITTEE_NEXT[task.step]) return COMMITTEE_NEXT[task.step];
   const idx = WORKFLOW.findIndex((s) => s.id === task.step);
   const next = WORKFLOW.slice(idx + 1).find((s) => !(WORKFLOW[idx].group && s.group === WORKFLOW[idx].group)) || null;
   const who = request.requester.name;
@@ -137,4 +168,4 @@ export function nextSteps(task, action, request) {
   }
 }
 
-export const ACTION_PAST = { resubmit: 'resubmitted', approve: 'approved', return: 'returned', reject: 'rejected', submit: 'review submitted', confirm: 'review confirmed', keep: 'approval kept', complete: 'completed', assign: 'assigned to officer', doa: 'submitted for DOA approval', publish: 'published in Etimad' };
+export const ACTION_PAST = { seat: 'confirmed the committee for',  send: 'sent to the committee', forward: 'sent for verification', verify: 'verified', resubmit: 'resubmitted', approve: 'approved', return: 'returned', reject: 'rejected', submit: 'review submitted', confirm: 'review confirmed', keep: 'approval kept', complete: 'completed', assign: 'assigned to officer', doa: 'submitted for DOA approval', publish: 'published in Etimad' };

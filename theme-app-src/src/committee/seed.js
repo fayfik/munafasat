@@ -1,0 +1,61 @@
+// Committee stage after Etimad publish (design-review Epics C5–F) on the demo request.
+// Each committee task opens with what the earlier steps produced (as in design-review),
+// and its own work is kept per task in the store (useRfp(task.id)).
+import { newOpening, etimadSession, ETIMAD_BIDDERS, vendorFrom } from './committee.js';
+import { classified } from './offerDocs.js';
+import { becSeats, becPerson, TECH_MANAGER } from './evaluation.js';
+
+const iso = (d, h) => { const x = new Date(); x.setDate(x.getDate() + d); x.setHours(h, 0, 0, 0); return x.toISOString(); };
+
+/** What design-review calls the RfpDetail the committee rules read. */
+export const COMMITTEE_RFP = {
+  etimad: { ref: '260139001234', closingDate: iso(-1, 13).slice(0, 10) },
+  procMethod: { contractType: 'tender', envelope: 'two' },
+  evaluation: [
+    { criterionEn: 'Methodology & implementation approach', criterionAr: 'المنهجية وأسلوب التطبيق', weight: 30, descEn: 'SAP Activate plan, phasing, risks and cut-over strategy' },
+    { criterionEn: 'Team qualifications & certifications', criterionAr: 'مؤهلات الفريق والشهادات', weight: 25, descEn: 'Certified consultants per module, Saudi nationals on the team' },
+    { criterionEn: 'Relevant experience', criterionAr: 'الخبرة ذات الصلة', weight: 25, descEn: 'Comparable S/4HANA public-sector deliveries in the last 5 years' },
+    { criterionEn: 'Support & SLA model', criterionAr: 'نموذج الدعم والخدمة', weight: 20, descEn: 'Hypercare, AMS model, response and resolution times' },
+  ],
+  techPassing: 70,
+};
+
+const sg = (role, en, d, h) => ({ by: becPerson(role), role: { en, ar: en }, committee: { en: 'Bid Evaluation Committee', ar: 'لجنة فحص العروض' }, at: iso(d, h) });
+function evalSeed(n) {
+  const tech = {
+    v1: { touched: true, scores: { 0: { score: 85 }, 1: { score: 80 }, 2: { score: 90, why: 'Three comparable S/4HANA public-sector go-lives in the last four years.' }, 3: { score: 75 } }, sig: sg('technical', 'Technical member', -4, 10) },
+    v2: { touched: true, scores: { 0: { score: 75 }, 1: { score: 70 }, 2: { score: 80 }, 3: { score: 70 } }, sig: sg('technical', 'Technical member', -4, 11) },
+    v3: { touched: true, scores: { 0: { score: 60 }, 1: { score: 55, why: 'Only two certified FI/CO consultants proposed.' }, 2: { score: 65 }, 3: { score: 50, why: 'No Arabic-speaking L2 support; SLA 8h response.' } }, sig: sg('technical', 'Technical member', -4, 12) },
+  };
+  const ev = { sheets: { technical: tech } };
+  if (n >= 23) ev.techReport = { sig: { by: TECH_MANAGER, role: { en: 'Technical report approver', ar: '' }, committee: { en: 'Bid Evaluation Committee', ar: '' }, at: iso(-3, 9) } };
+  const allPass = { cr: 'pass', zakat: 'pass', gosi: 'pass', saudization: 'pass', bond: 'pass' };
+  if (n >= 25) ev.sheets.legal = { v1: { touched: true, checks: { ...allPass }, compliant: true, sig: sg('legal', 'Legal member', -1, 10) }, v2: { touched: true, checks: { ...allPass }, compliant: true, sig: sg('legal', 'Legal member', -1, 11) } };
+  if (n >= 26) ev.sheets.finance = {
+    v1: { touched: true, evalPrice: 9620000, localContent: 45, lcSource: 'LCGPA certificate', sig: sg('finance', 'Finance member', 0, 9) },
+    v2: { touched: true, evalPrice: 8975000, localContent: 20, lcSource: 'Vendor declaration', sme: true, smeSource: 'Monsha’at SME certificate', sig: sg('finance', 'Finance member', 0, 9) },
+  };
+  if (n >= 27) ev.verified = { v1: true, v2: true, v3: true };
+  return ev;
+}
+
+/** The opening as step n receives it. */
+export function seedOpening(n) {
+  if (n <= 16) return newOpening('boc');
+  const o = { ...newOpening('boc'), ...etimadSession(), source: { kind: 'upload', fileName: 'Etimad_opening_report_260139001234.pdf', at: iso(0, 9) }, vendors: ETIMAD_BIDDERS.map(vendorFrom) };
+  if (n >= 19) { o.recordedAt = iso(0, 11); o.vendors = o.vendors.map((v) => classified(v)); o.intake = { at: iso(0, 10), files: o.vendors.reduce((a, v) => a + (v.files?.length ?? 0), 0), packages: 3 }; }
+  if (n >= 20) o.seats = o.seats.map((st) => (st.role === 'chairman' || st.role === 'secretary' ? st : { ...st, coi: true, approval: 'approved', approvalAt: iso(0, 12) }));
+  if (n >= 21) { o.momAt = iso(-5, 13); o.chairmanNote = 'Three bidders, all documents present; one Zakat certificate expired — noted for Legal.'; o.bec = becSeats(); }
+  if (n >= 22) o.eval = evalSeed(n);
+  if (n >= 23) o.vendors = o.vendors.map((v, i) => ({ ...v, techPass: i !== 2 }));
+  if (n >= 24) { o.financial = { momAt: iso(-2, 11), note: 'Financial offers of the two passing bidders opened; Khaleej Information Systems stays sealed.' }; o.vendors = o.vendors.map((v, i) => (i === 2 ? v : { ...v, price: ETIMAD_BIDDERS[i].price })); }
+  return o;
+}
+
+export const stepNo = (task) => Number(task.id.match(/-(\d+)$/)?.[1] ?? 0);
+/** design-review's task shape for the committee rules: committee kind, rfp with the opening, entity. */
+export const ctask = (task, request, opening) => ({
+  id: task.id, committee: task.type, amount: request.amount,
+  entity: { ref: request.id, titleEn: request.projectEn || request.project },
+  rfp: { ...COMMITTEE_RFP, opening },
+});

@@ -22,7 +22,7 @@ export const ACTORS = [
   P('requester', 'Mohammed H.', 'Requester', 'IT & Digital', { initials: 'MH', steps: ['respond'] }),
   P('dept', 'Nasser Al-Harthi', 'Department manager', 'IT & Digital', { steps: ['dept'] }),
   P('price', 'Saad Al-Malki', 'Department director', 'IT & Digital', { steps: ['price'] }),
-  P('tech', 'Sara Al-Zahrani', 'Technical review lead', 'PMO', { team: 'tech', load: 2 }),
+  P('tech', 'Sara Al-Zahrani', 'Technical review lead · BEC technical member', 'PMO', { team: 'tech', steps: ['c-techeval'], load: 2 }),
   P('tech2', 'Yousef Al-Mutairi', 'Technical reviewer', 'PMO', { team: 'tech', load: 4 }),
   P('cyberlead', 'Huda Al-Otaibi', 'Cyber Security team lead', 'Information Security', { team: 'cyber', load: 2 }),
   P('cyber', 'Noura Al-Shamrani', 'Cyber security analyst', 'Information Security', { team: 'cyber', load: 3 }),
@@ -41,7 +41,17 @@ export const ACTORS = [
   P('officer', 'Mohammed Al-Harbi', 'Procurement officer', 'Procurement', { team: 'procurement', load: 3 }),
   P('officer2', 'Yousef Al-Harthi', 'Procurement officer', 'Procurement', { team: 'procurement', load: 5 }),
   P('officer3', 'Amal Al-Qahtani', 'Procurement officer', 'Procurement', { team: 'procurement', load: 1 }),
+  // Committees after Etimad publish (design-review Epics C5–F). Seats are personal — no queue.
+  P('yasser', 'Yasser Al-Ghamdi', 'Procurement member · BOC & BEC', 'Procurement', { committee: 'boc', steps: ['c-raise', 'c-procverify'] }),
+  P('mansour', 'Mansour Al-Harbi', 'Bid Opening Committee Chairman', 'Procurement', { committee: 'boc', steps: ['c-assign', 'c-mom', 'c-finopen'] }),
+  P('hessa', 'Hessa Al-Mutairi', 'Committee Secretary', 'Procurement', { committee: 'boc', steps: ['c-record'] }),
+  P('omar', 'Omar Al-Shehri', 'Legal member · BOC', 'Legal', { committee: 'boc', steps: ['c-verify'] }),
+  P('khalidz', 'Khalid Al-Zahrani', 'Bid Evaluation Committee Chairman', 'Procurement', { committee: 'bec', steps: ['c-select'] }),
+  P('reems', 'Reem Al-Saleh', 'Legal member · BEC', 'Legal', { committee: 'bec', steps: ['c-legal'] }),
+  P('abdulrahmanq', 'Abdulrahman Al-Qahtani', 'Finance member · BEC', 'Finance', { committee: 'bec', steps: ['c-finrank'] }),
+  P('ahmedm', 'Ahmed Al-Mansour', 'Director, IT & Digital · report approver', 'IT & Digital', { committee: 'bec', steps: ['c-techreport'] }),
 ];
+export const COMMITTEES = [{ id: 'boc', name: 'Bid Opening Committee' }, { id: 'bec', name: 'Bid Evaluation Committee' }];
 export const actorById = (id) => ACTORS.find((a) => a.id === id) || ACTORS[0];
 export const membersOf = (teamId) => ACTORS.filter((a) => a.team === teamId);
 export const isLead = (actor) => !!actor.team && teamById(actor.team)?.lead === actor.id;

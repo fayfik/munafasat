@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Icon } from './ui.jsx';
 import { useActor } from '../state/actor.jsx';
-import { TEAMS, isLead, reviews } from '../data/actors.js';
+import { TEAMS, COMMITTEES, isLead, reviews } from '../data/actors.js';
 import { useStore } from '../state/store.jsx';
 import { mineFor } from '../lib/assign.js';
 import { REQUESTS } from '../data/requests.js';
@@ -45,7 +45,8 @@ function ActorSwitcher({ counts, queued, onSwitch }) {
   // Requester, the approvers by authority, then each team with its lead first.
   const groups = [
     ['Requests', actors.filter((a) => !reviews(a))],
-    ['Approvers', actors.filter((a) => !a.team && reviews(a))],
+    ['Approvers', actors.filter((a) => !a.team && !a.committee && reviews(a))],
+    ...COMMITTEES.map((c) => [c.name, actors.filter((a) => a.committee === c.id || (c.id === 'bec' && a.id === 'tech'))]),
     ...TEAMS.map((t) => [`${t.name} team`, actors.filter((a) => a.team === t.id).sort((x, y) => isLead(y) - isLead(x))]),
   ];
   return (

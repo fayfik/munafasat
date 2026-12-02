@@ -10,6 +10,7 @@ import './styles/form.css';
 import './styles/ai.css';
 import './styles/teams.css';
 import './styles/dash.css';
+import './styles/committee.css';
 
 createRoot(document.getElementById('root')).render(
   <StoreProvider>
