@@ -89,7 +89,13 @@ export const TASKS = [
   C(18, 'record', 'c-record', 'Record the bids', 'Check each bidder’s documents against the Etimad report. Two envelopes: prices stay sealed.', 'forward', 'Send for verification', 'BOC · Secretary'),
   C(19, 'verify', 'c-verify', 'Verify the bid opening', 'Attending members declare no conflict of interest, check the register and approve.', 'verify', 'Complete verification', 'BOC · Member'),
   C(20, 'mom', 'c-mom', 'Approve the bid opening MoM', 'Add your comments, approve the MoM and send the technical offers to the Bid Evaluation Committee.', 'approve', 'Approve & send to BEC', 'BOC · Chairman'),
+  C(21, 'tech-eval', 'c-techeval', 'Score the technical offers', 'Score each offer against the approved criteria and weights. Verify with a one-time code, score, sign each vendor, then send to your manager.', 'tomanager', 'Send to manager', 'BEC · Technical member'),
+  C(22, 'tech-report', 'c-techreport', 'Approve the technical report', 'The report is built from the Technical member’s signed sheets. Approving signs it and fixes the shortlist for the financial opening.', 'approve', 'Approve report', 'BEC · Report approver'),
   C(23, 'fin-opening', 'c-finopen', 'Open the financial offers', 'The technical report is approved. Record the prices of the technically passing bidders; the others stay sealed.', 'approve', 'Approve financial opening', 'BOC · Chairman'),
+  C(24, 'legal-eval', 'c-legal', 'Check legal compliance', 'Check each technically passing offer for legal compliance and sign. Non-compliant offers are excluded from ranking.', 'tofinance', 'Send to Finance', 'BEC · Legal member'),
+  C(25, 'fin-rank', 'c-finrank', 'Evaluate prices and rank offers', 'Enter each compliant offer’s evaluated price and preferences, sign, and send the ranking.', 'ranking', 'Send ranking', 'BEC · Finance member'),
+  C(26, 'proc-verify', 'c-procverify', 'Verify the evaluation', 'Check what each step produced for every vendor, tick them as verified, and send to the Chairman.', 'tochair', 'Send to Chairman', 'BEC · Procurement member'),
+  C(27, 'bec-select', 'c-select', 'Select the vendor', 'Open each ranked vendor, select one with a reason, and send the ranked list to Qualification.', 'toqual', 'Send to Qualification', 'BEC · Chairman'),
 ];
 
 /* The requester's "Respond to review comments" task appears when a reviewer returns a request
@@ -112,6 +118,12 @@ const COMMITTEE_NEXT = {
   'c-record': [['Members verify', 'Attending members check the register and approve, or return it with a reason.'], ['MoM approval', 'The Chairman approves the bid opening MoM.']],
   'c-verify': [['MoM approval', 'Once every attending member approves, the Chairman approves the MoM.'], ['Technical evaluation', 'The Bid Evaluation Committee scores the technical offers.']],
   'c-mom': [['Sent to the BEC', 'The technical offers go to the Bid Evaluation Committee — prices stay sealed.'], ['Technical scoring', 'Sara Al-Zahrani scores each offer against the criteria.']],
+  'c-techeval': [['Report approval', 'Ahmed Al-Mansour approves the technical report built from your signed sheets.'], ['Financial opening', 'Only the technically passing bidders’ prices are opened.']],
+  'c-techreport': [['Shortlist fixed', 'Bidders below the passing mark stay sealed.'], ['Financial opening', 'Mansour Al-Harbi (BOC Chairman) opens the passing bidders’ prices.']],
+  'c-legal': [['Price evaluation', 'Abdulrahman Al-Qahtani evaluates prices and preferences for compliant offers.'], ['Ranking', 'Computed from the signed finance sheets.']],
+  'c-finrank': [['Verification', 'Yasser Al-Ghamdi checks every step for every vendor.'], ['Selection', 'Khalid Al-Zahrani (BEC Chairman) selects the vendor.']],
+  'c-procverify': [['Selection', 'Khalid Al-Zahrani (BEC Chairman) reviews each vendor and selects one with a reason.']],
+  'c-select': [['Qualification', 'The ranked list and the selection go to the Qualification Committee.'], ['Requester notified', 'Ibrahim Al-Rashid sees the selected vendor in My Requests.']],
   'c-finopen': [['Legal compliance', 'Reem Al-Saleh checks the passing bidders’ legal documents.'], ['Price evaluation', 'Finance applies local-content and SME preferences and ranks the offers.']],
 };
 
@@ -168,4 +180,4 @@ export function nextSteps(task, action, request) {
   }
 }
 
-export const ACTION_PAST = { seat: 'confirmed the committee for',  send: 'sent to the committee', forward: 'sent for verification', verify: 'verified', resubmit: 'resubmitted', approve: 'approved', return: 'returned', reject: 'rejected', submit: 'review submitted', confirm: 'review confirmed', keep: 'approval kept', complete: 'completed', assign: 'assigned to officer', doa: 'submitted for DOA approval', publish: 'published in Etimad' };
+export const ACTION_PAST = { tomanager: 'sent to the manager', tofinance: 'sent to Finance', ranking: 'sent the ranking for', tochair: 'sent to the Chairman', toqual: 'sent to Qualification', seat: 'confirmed the committee for',  send: 'sent to the committee', forward: 'sent for verification', verify: 'verified', resubmit: 'resubmitted', approve: 'approved', return: 'returned', reject: 'rejected', submit: 'review submitted', confirm: 'review confirmed', keep: 'approval kept', complete: 'completed', assign: 'assigned to officer', doa: 'submitted for DOA approval', publish: 'published in Etimad' };

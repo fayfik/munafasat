@@ -15,7 +15,7 @@ import {
   envelopeOf, priceSealed, etimadSession, vendorFrom, members, attending, seatOf, vendorDocs, vendorReady, committeeNeeds, fmtSar,
 } from '../committee/committee.js';
 import { offerDocs, offerFiles, classified } from '../committee/offerDocs.js';
-import { seedOpening, stepNo, ctask } from '../committee/seed.js';
+import { ctask, openingFor } from '../committee/seed.js';
 
 const now = () => new Date().toISOString();
 const fmtDate = (iso) => (iso ? new Date(iso.length === 10 ? `${iso}T12:00:00` : iso).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '—');
@@ -23,24 +23,24 @@ const fmtDT = (iso) => (iso ? new Date(iso).toLocaleString('en-GB', { day: '2-di
 const initials = (n = '') => n.split(' ').map((w) => w.replace(/^Al-/, '')[0]).join('').slice(0, 2);
 
 /** The opening this task works on, and setters that keep it in the store. */
+const LATEST = {};
 export function useOpening() {
   const { task, request } = useTask();
   const { state } = useStore();
   const [rfp, setRfp] = useRfp(task.id);
-  const n = stepNo(task);
-  // Hand-over: the previous committee step's work, once it was completed.
-  const prev = `TSK-4433-${n - 1}`;
-  const handed = state.done[prev] && state.rfp[prev]?.opening;
-  const o = rfp.opening || handed || seedOpening(n);
-  const set = (p) => setRfp({ opening: { ...o, ...p } });
-  const setVendor = (id, p) => set({ vendors: o.vendors.map((v) => (v.id === id ? { ...v, ...p } : v)) });
-  const setSeat = (role, p) => set({ seats: o.seats.map((s) => (s.role === role ? { ...s, ...p } : s)) });
+  const o = openingFor(task, state);
+  LATEST[task.id] = o;
+  // Quick successive edits build on the latest write, not on this render's copy.
+  const cur = () => LATEST[task.id] ?? o;
+  const set = (p) => { const next = { ...cur(), ...(typeof p === 'function' ? p(cur()) : p) }; LATEST[task.id] = next; setRfp({ opening: next }); };
+  const setVendor = (id, p) => set((c) => ({ vendors: c.vendors.map((v) => (v.id === id ? { ...v, ...p } : v)) }));
+  const setSeat = (role, p) => set((c) => ({ seats: c.seats.map((s) => (s.role === role ? { ...s, ...p } : s)) }));
   const ct = ctask(task, request, o);
-  return { o, set, setVendor, setSeat, rfp: ct.rfp, ct };
+  return { o, set, cur, setVendor, setSeat, rfp: ct.rfp, ct };
 }
 
 /** Gate the task's action on design-review's committee rules. */
-function useCommitteeGate(ct) {
+export function useCommitteeGate(ct) {
   const { task, setGates } = useTask();
   const needs = committeeNeeds(ct);
   const msg = needs.missing[0]?.en;
@@ -49,7 +49,7 @@ function useCommitteeGate(ct) {
 }
 
 /* ── small parts ───────────────────────────────────────────────────── */
-function Card({ title, aside, children, id, flush }) {
+export function Card({ title, aside, children, id, flush }) {
   return (
     <section className={`proc-card${flush ? ' cm-flush' : ''}`} data-card={id}>
       {title && <div className="proc-card-head"><h3 className="t-title" style={{ margin: 0 }}>{title}</h3>{aside}</div>}
@@ -58,10 +58,10 @@ function Card({ title, aside, children, id, flush }) {
   );
 }
 export const Pill = ({ tone = 'gray', children, ...rest }) => <span className={`cm-pill t-caption-medium ${tone}`} {...rest}>{children}</span>;
-const Bar = ({ done, total }) => (
+export const Bar = ({ done, total }) => (
   <span className="cm-bar"><span className="cm-bar-track"><span style={{ width: `${Math.round((done / Math.max(1, total)) * 100)}%` }} /></span><span className="t-caption muted">{done}/{total}</span></span>
 );
-const Person = ({ p, sub }) => (
+export const Person = ({ p, sub }) => (
   <span className="cm-person"><Avatar person={{ initials: initials(p.name) }} size={28} /><span className="cm-person-text"><span className="t-body-medium">{p.name}</span>{sub && <span className="t-caption muted">{sub}</span>}</span></span>
 );
 const Field = ({ k, children }) => <label className="cm-field"><span className="t-caption muted">{k}</span>{children}</label>;
@@ -536,7 +536,7 @@ export function FinancialOpening() {
 }
 
 /* ── Committee tab: who sits, where the case is, the documents ─────── */
-export function CommitteeTab() {
+export function CommitteeTab({ after }) {
   const { o, rfp } = useOpening();
   const bec = o.bec;
   return (
@@ -553,6 +553,7 @@ export function CommitteeTab() {
         <ul className="cm-list">{bec.map((s) => <li key={s.role} className="cm-row"><span className="t-label muted cm-role">{s.role[0].toUpperCase() + s.role.slice(1)}</span><span className="cm-grow"><Person p={s.person} /></span></li>)}</ul>
       </Card>}
       {o.vendors.length > 0 && <VendorTable o={o} rfp={rfp} showPrice={!priceSealed(o, rfp)} showTech={o.vendors.some((v) => v.techPass != null)} />}
+      {after?.(o)}
     </div>
   );
 }
