@@ -1,7 +1,7 @@
 // Committee stage after Etimad publish (design-review Epics C5–F) on the demo request.
 // Each committee task opens with what the earlier steps produced (as in design-review),
 // and its own work is kept per task in the store (useRfp(task.id)).
-import { newOpening, etimadSession, ETIMAD_BIDDERS, vendorFrom } from './committee.js';
+import { newOpening, etimadSession, ETIMAD_BIDDERS, vendorFrom, ALTERNATES, DOC_ITEMS } from './committee.js';
 import { classified } from './offerDocs.js';
 import { becSeats, becPerson, TECH_MANAGER } from './evaluation.js';
 
@@ -53,11 +53,32 @@ export function seedOpening(n) {
 }
 
 export const stepNo = (task) => Number(task.id.match(/-(\d+)$/)?.[1] ?? 0);
+export const isDp = (task) => task.req === 'REQ-4490';
+const taskId = (task, n) => `${task.id.replace(/-\d+$/, '')}-${n}`;
+
+/* ── Direct purchase #4490 at the DP Evaluation Committee (special: urgent, > SAR 100K) ── */
+export const DP_RFP = {
+  etimad: { ref: '260139004490', closingDate: iso(-1, 13).slice(0, 10) },
+  procMethod: { contractType: 'direct', envelope: 'one', priority: 'critical', directJustification: 'Urgent: UPS batteries at end of life; failure risk for the data centre.' },
+  evaluation: [], techPassing: 70,
+};
+export const DP_BIDDERS = [
+  { name: 'Schneider Electric Saudi Arabia', cr: '1010123456', price: 412000 },
+  { name: 'Vertiv Arabia', cr: '1010654321', price: 398500 },
+  { name: 'Alfanar Power', cr: '1010987654', price: 441000 },
+];
+function seedDp(n) {
+  const o = { ...newOpening('dpec'), dp: { special: true, specialWhy: { en: 'Urgent · SAR 420,000', ar: '' } } };
+  if (n >= 17) { o.source = { kind: 'upload', fileName: `Etimad_offers_report_${DP_RFP.etimad.ref}.pdf`, at: iso(0, 9) }; o.vendors = DP_BIDDERS.map(vendorFrom); }
+  if (n >= 18) o.seats = [...o.seats, { role: 'technical', person: ALTERNATES.technical[1], attending: true }];
+  if (n >= 19) { o.recordedAt = iso(0, 11); o.vendors = o.vendors.map((v, i) => ({ ...v, price: DP_BIDDERS[i].price, docs: Object.fromEntries(DOC_ITEMS.filter((d) => d.required).map((d) => [d.id, 'valid'])), techPass: i !== 2, techNote: i === 2 ? 'Battery chemistry not compatible with the installed UPS frames.' : 'Meets the specification.' })); }
+  return o;
+}
 /** design-review's task shape for the committee rules: committee kind, rfp with the opening, entity. */
 export const ctask = (task, request, opening) => ({
   id: task.id, committee: task.type, amount: request.amount,
   entity: { ref: request.id, titleEn: request.projectEn || request.project },
-  rfp: { ...COMMITTEE_RFP, opening },
+  rfp: { ...(isDp(task) ? DP_RFP : COMMITTEE_RFP), opening },
 });
 
 /** The opening a committee task works on: its own saved copy, else what the previous step handed over once done, else the seed. */
@@ -66,18 +87,19 @@ export function openingFor(task, state) {
   const own = state.rfp[task.id]?.opening;
   if (own) return own;
   for (let k = n - 1; k >= 16; k--) {
-    const id = `TSK-4433-${k}`;
+    const id = taskId(task, k);
     if (state.rfp[id]?.opening && (state.done[id] || state.rfp[id].reopened)) return state.rfp[id].opening;
     if (state.rfp[id]?.opening) break; // the step before was worked on but not finished — fall back to the seed
   }
-  return seedOpening(n);
+  return isDp(task) ? seedDp(n) : seedOpening(n);
 }
 
 /** What completing a step writes onto the opening (design-review's committee hand-offs). */
 export function finalizeOpening(task, o) {
   const at = new Date().toISOString();
   switch (task.type) {
-    case 'record': return { ...o, recordedAt: at };
+    case 'record': case 'dp-evaluate': return { ...o, recordedAt: at };
+    case 'dp-select': return { ...o, dp: { ...(o.dp ?? {}), at: o.dp?.at ?? at } };
     case 'mom': return { ...o, momAt: at, bec: o.bec ?? becSeats(), eval: o.eval ?? { sheets: {} } };
     case 'tech-report': {
       const ev = o.eval ?? { sheets: {} };

@@ -174,6 +174,27 @@ export const REQUESTS = {
     submitted: { at: '10 Nov 2026, 09:00 AM' },
   },
 
+  'REQ-4490': {
+    id: 'REQ-4490', project: 'Data-centre UPS batteries', projectEn: 'Urgent replacement of data-centre UPS batteries', projectAr: 'استبدال عاجل لبطاريات UPS في مركز البيانات',
+    code: 'PRJ-2026-014', costCenter: 'FC-IT-1100', route: 'Direct Purchase',
+    amount: 420000, amountVat: 483000,
+    requester: { name: 'Waleed Al-Rasheed', initials: 'WR', role: 'Requester', dept: 'IT Infrastructure' },
+    budgetItems: ['Equipment'],
+    profile: { priority: 'critical', area: 'it', delivery: 'goods' },
+    purpose: 'Urgent replacement of the end-of-life UPS battery strings in the primary data centre to remove the failure risk to critical systems.',
+    scope: 'Supply, install and commission replacement battery strings for four UPS frames in the primary data centre, remove and dispose of the old batteries, and provide a 3-year warranty.',
+    approvals: ['Technology'], terms: TERMS, start: '15 Dec 2026', duration: '6 weeks', location: 'Riyadh — Primary Data Centre',
+    boq: boq([
+      ['Equipment', [
+        [1, 'UPS battery strings', 'VRLA battery strings for 4 × 200 kVA UPS frames', 'Material', '2026-12-20', '4 String', 82000, 328000],
+        [2, 'Installation & commissioning', 'Out-of-hours installation, load test and disposal of old batteries', 'Service', '2027-01-15', '1 LS', 92000, 92000]]],
+    ]),
+    payments: PAYMENT_STAGES, techEval: TECH_EVAL, qualification: QUALIFICATION,
+    attachments: [{ type: 'PDF', name: 'UPS health report', size: '640 KB', owner: 'IT Infrastructure' }],
+    comments: [],
+    submitted: { at: '25 Nov 2026, 10:00 AM' },
+  },
+
   'REQ-4429': {
     id: 'REQ-4429', project: 'Data Center Network Refresh', projectEn: 'Data Center Network Refresh', projectAr: 'تحديث شبكة مركز البيانات',
     code: 'PRJ-2025-001', costCenter: 'FC-IT-1000', route: 'Competitive Tender',

@@ -16,14 +16,15 @@ import { GlReview, GlChanged, AssetTreatment } from '../tasks/Finance.jsx';
 import { Respond } from '../tasks/Respond.jsx';
 import { finalizeOpening, openingFor } from '../committee/seed.js';
 import { VendorEvalTask, TechReport, ProcVerify, BecSelect, EvalSignatures } from '../tasks/Evaluation.jsx';
-import { RaiseOpening, AssignCommittee, RecordBids, VerifyOpening, ApproveMom, FinancialOpening, CommitteeTab } from '../tasks/Committee.jsx';
+import { RaiseOpening, AssignCommittee, RecordBids, VerifyOpening, ApproveMom, FinancialOpening, DpSelect, CommitteeTab } from '../tasks/Committee.jsx';
+import { StoryStrip } from '../tasks/CaseStory.jsx';
 import { AiCard, AiSpark, AiTag } from './AiKit.jsx';
 import { executiveSummary } from '../data/aiContent.js';
 
 const BODIES = { respond: Respond, dept: DeptApproval, tech: TechEval, cyber: Specialist, bcm: Specialist, orm: Specialist, ea: EaReview, gl: GlReview, glchanged: GlChanged, assets: AssetTreatment, qual: Qualification, finqual: FinQual, procqual: ProcQualification, method: TlMethod, confirm: OfficerConfirm, doa: DoaApproval, price: EstimatedPrice, etimad: EtimadCreate,
   'raise-opening': RaiseOpening, assign: AssignCommittee, record: RecordBids, verify: VerifyOpening, mom: ApproveMom, 'fin-opening': FinancialOpening,
-  'tech-eval': VendorEvalTask, 'legal-eval': VendorEvalTask, 'fin-rank': VendorEvalTask, 'tech-report': TechReport, 'proc-verify': ProcVerify, 'bec-select': BecSelect };
-const STATUS = { respond: 'Returned to you', dept: 'Pending your decision', doa: 'Pending your decision', price: 'Pending your decision', method: 'Pending your decision', etimad: 'Ready to publish', glchanged: 'Changed after approval', 'raise-opening': 'Pending your action', assign: 'Pending your action', record: 'Pending your action', verify: 'Pending your verification', mom: 'Pending your approval', 'fin-opening': 'Pending your approval', 'tech-eval': 'Pending your evaluation', 'legal-eval': 'Pending your evaluation', 'fin-rank': 'Pending your evaluation', 'tech-report': 'Pending your approval', 'proc-verify': 'Pending your verification', 'bec-select': 'Pending your selection' };
+  'tech-eval': VendorEvalTask, 'legal-eval': VendorEvalTask, 'fin-rank': VendorEvalTask, 'tech-report': TechReport, 'proc-verify': ProcVerify, 'bec-select': BecSelect, 'dp-evaluate': RecordBids, 'dp-select': DpSelect };
+const STATUS = { respond: 'Returned to you', dept: 'Pending your decision', doa: 'Pending your decision', price: 'Pending your decision', method: 'Pending your decision', etimad: 'Ready to publish', glchanged: 'Changed after approval', 'raise-opening': 'Pending your action', assign: 'Pending your action', record: 'Pending your action', verify: 'Pending your verification', mom: 'Pending your approval', 'fin-opening': 'Pending your approval', 'tech-eval': 'Pending your evaluation', 'legal-eval': 'Pending your evaluation', 'fin-rank': 'Pending your evaluation', 'tech-report': 'Pending your approval', 'proc-verify': 'Pending your verification', 'bec-select': 'Pending your selection', 'dp-evaluate': 'Pending your action', 'dp-select': 'Pending your selection' };
 
 export function TaskDetail({ task, onComplete, panel, setPanel, onPickedUp, onBack }) {
   const { state, dispatch } = useStore();
@@ -136,7 +137,7 @@ export function TaskDetail({ task, onComplete, panel, setPanel, onPickedUp, onBa
               </div>
             )}
             <div className="panel" key={tab} role="tabpanel">
-              {tab === 'action' && <>{!task.committee && <ExecSummary request={request} type={task.type} />}<fieldset className="plain-fieldset" disabled={readOnly}><Body /></fieldset></>}
+              {tab === 'action' && <>{!task.committee && <ExecSummary request={request} type={task.type} />}{task.committee && task.type !== 'raise-opening' && <StoryStrip onOpen={() => setTab('committee')} />}<fieldset className="plain-fieldset" disabled={readOnly}><Body /></fieldset></>}
               {tab === 'committee' && <CommitteeTab after={(o) => <EvalSignatures o={o} />} />}
               {tab === 'details' && <RequestDetails />}
               {tab === 'activity' && <Activity task={task} request={request} />}
