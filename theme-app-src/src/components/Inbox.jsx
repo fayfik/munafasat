@@ -1,3 +1,4 @@
+import { Input } from './FormKit.jsx';
 import { useState } from 'react';
 import { Icon, Segment, Btn } from './ui.jsx';
 import { Dialog, MoreMenu, Select } from './FormKit.jsx';
@@ -185,7 +186,7 @@ function DelegateDialog({ tasks, onClose, onDone }) {
             </label></li>
           ))}
         </ul>
-        <label className="deleg-until"><span className="t-label">Until</span><input type="date" className="finput" value={until} min={new Date().toISOString().slice(0, 10)} onChange={(e) => setUntil(e.target.value)} /></label>
+        <label className="deleg-until"><span className="t-label">Until</span><Input type="date" value={until} min={new Date().toISOString().slice(0, 10)} onChange={(e) => setUntil(e.target.value)} /></label>
         <label className="deleg-check t-body-small"><input type="checkbox" checked={newToo} onChange={(e) => setNewToo(e.target.checked)} />Also send new tasks that arrive during this period</label>
         {target && <p className="t-body-small muted" style={{ margin: 0 }}><strong className="ink">{tasks.length}</strong> tasks will move to {target.name} · {target.name.split(' ')[0]} has {target.open} open today.</p>}
       </div>

@@ -3,7 +3,7 @@ import { flushSync } from 'react-dom';
 import { TopBar, NavRail } from './components/Shell.jsx';
 import { InboxColumn } from './components/Inbox.jsx';
 import { TaskDetail } from './components/TaskDetail.jsx';
-import { Toast } from './components/Panels.jsx';
+import { Toast, UndoToaster } from './components/Panels.jsx';
 import { Btn, Empty } from './components/ui.jsx';
 import { NewRequest } from './pages/NewRequest.jsx';
 import { RequestsHome } from './pages/RequestsHome.jsx';
@@ -136,6 +136,7 @@ export default function App() {
           {loc.area === 'form' && <NewRequest key={`${loc.key}-${formKey}`} id={loc.id} onExit={() => go('#/requests')} onView={(rid) => go(`#/requests/view/${rid}`)} />}
         </div>
       </div>
+      <UndoToaster />
       <Toast toast={toast} onHide={() => setToast(null)} onUndo={() => { dispatch({ type: 'undo', task: toast.undo }); open(toast.back); setToast(null); }} />
     </div>
   );

@@ -1,3 +1,4 @@
+import { onUndoToast } from '../lib/undo.js';
 import { useEffect, useRef, useState } from 'react';
 import { Icon, Btn, Segment, Avatar, Empty } from './ui.jsx';
 import { useStore } from '../state/store.jsx';
@@ -243,6 +244,13 @@ export function DecisionDialog({ action, task, request, officer, onConfirm, onCl
       </div>
     </dialog>
   );
+}
+
+/* ---------- Undo toast for deletions (anywhere in the app) ---------- */
+export function UndoToaster() {
+  const [t, setT] = useState(null);
+  useEffect(() => onUndoToast(setT), []);
+  return <Toast toast={t && { text: t.text, undo: true, key: t.at }} onHide={() => setT(null)} onUndo={() => { t.restore(); setT(null); }} />;
 }
 
 /* ---------- Toast ---------- */

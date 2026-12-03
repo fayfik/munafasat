@@ -3,6 +3,7 @@
 import { cloneElement, createContext, isValidElement, useContext, useEffect, useId, useRef, useState } from 'react';
 import { Icon, Btn, Tooltip } from './ui.jsx';
 import { words } from '../lib/requestRules.js';
+import { DateField, useCalendar, fmtGregorian, fmtHijri } from './DateField.jsx';
 
 export const FormCtx = createContext(null);
 export const useForm = () => useContext(FormCtx);
@@ -53,10 +54,15 @@ export function FieldBlock({ label, hint, info, required, error, id, children, w
 export const toHijri = (v) => { try { const d = new Date(`${v}T12:00:00`); return Number.isNaN(+d) ? '' : new Intl.DateTimeFormat('en-SA-u-ca-islamic-umalqura', { day: 'numeric', month: 'long', year: 'numeric' }).format(d); } catch (e) { return ''; } };
 function hijri(child) {
   if (!isValidElement(child) || child.type !== Input || child.props.type !== 'date' || !child.props.value) return null;
-  const h = toHijri(child.props.value);
-  return h ? <span className="ffield-hint t-caption muted hijri">Hijri equivalent: {h}</span> : null;
+  return <OtherCalendar value={child.props.value} />;
 }
-export const Input = ({ className = '', ...p }) => <input className={`finput ${className}`} {...p} />;
+/** Under a date field: the same date in the calendar not shown in the field. */
+function OtherCalendar({ value }) {
+  const c = useCalendar();
+  const h = c === 'hijri' ? fmtGregorian(value) : fmtHijri(value);
+  return h ? <span className="ffield-hint t-caption muted hijri">{c === 'hijri' ? 'Gregorian' : 'Hijri'}: {h}</span> : null;
+}
+export const Input = ({ className = '', ...p }) => (p.type === 'date' ? <DateField className={className} {...p} /> : <input className={`finput ${className}`} {...p} />);
 export const Select = ({ className = '', children, ...p }) => <select className={`finput fselect ${className}`} {...p}>{children}</select>;
 export function TextArea({ className = '', autoGrow = true, ...p }) {
   const ref = useRef(null);

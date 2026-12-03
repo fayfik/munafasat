@@ -1,3 +1,4 @@
+import { deleted } from '../lib/undo.js';
 import { useRef, useState } from 'react';
 import { Icon, Btn } from '../components/ui.jsx';
 import { useForm, Block, FieldBlock, Select, TextArea, Input, Dialog } from '../components/FormKit.jsx';
@@ -165,7 +166,7 @@ export function RouteStep() {
                   {free.map((x) => (
                     <li key={x.id}>
                       <Input value={x.name} onChange={(e) => setFree((xs) => xs.map((y) => (y.id === x.id ? { ...y, name: e.target.value } : y)))} aria-label="Item name" />
-                      <button type="button" className="icon-btn" aria-label={`Remove ${x.name}`} onClick={() => setFree((xs) => xs.filter((y) => y.id !== x.id))}><Icon name="icon-x" size={16} /></button>
+                      <button type="button" className="icon-btn" aria-label={`Remove ${x.name}`} onClick={() => { const at = free.findIndex((y) => y.id === x.id); setFree((xs) => xs.filter((y) => y.id !== x.id)); deleted(`${x.name} removed`, () => setFree((xs) => (xs.some((y) => y.id === x.id) ? xs : [...xs.slice(0, at), x, ...xs.slice(at)]))); }}><Icon name="icon-x" size={16} /></button>
                     </li>
                   ))}
                   <li><button type="button" className="add-row" onClick={() => setFree((xs) => [...xs, { id: uid(), name: '' }])}><Icon name="icon-plus" size={14} />Add item</button></li>

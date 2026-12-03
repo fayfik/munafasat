@@ -1,6 +1,7 @@
 // Editable spreadsheet view of the BOQ (design-review BoqSheet / EsouqBoqTable):
 // click any cell to edit, Enter moves down (and adds a row at the end), paste
 // rows straight from Excel, add rows inline. Empty required cells are marked.
+import { DateField } from './DateField.jsx';
 import { useRef } from 'react';
 import { Icon } from './ui.jsx';
 import { sarFmt } from './FormKit.jsx';
@@ -85,7 +86,9 @@ export function BoqSheet({ rows, em, budgeted, list }) {
                     const common = { 'data-cell': `${ri}:${c.key}`, 'aria-label': `${c.label}, row ${ri + 1}`, className: cls, onKeyDown: (e) => onKey(e, ri, c.key), onPaste: (e) => onPaste(e, ri, c.key) };
                     return (
                       <td key={c.key} className={c.type === 'num' ? 'num' : ''}>
-                        {c.type === 'select' ? (
+                        {c.type === 'date' ? (
+                          <DateField data-cell={common['data-cell']} aria-label={common['aria-label']} className={`${cls} sh-date`} onKeyDown={common.onKeyDown} value={v || ''} placeholder="—" onChange={(e) => update(r, c.key, e.target.value)} />
+                        ) : c.type === 'select' ? (
                           <select {...common} value={v} onChange={(e) => update(r, c.key, e.target.value)}><option value="">Select…</option>{c.opts.map(([id, l]) => <option key={id} value={id}>{l}</option>)}</select>
                         ) : (
                           <input {...common} type={c.type === 'date' ? 'date' : 'text'} inputMode={c.type === 'num' ? 'decimal' : undefined} value={v} onChange={(e) => update(r, c.key, c.type === 'num' ? (e.target.value === '' ? '' : Number(e.target.value.replace(/[^\d.]/g, '')) || 0) : e.target.value)} />
