@@ -6,7 +6,7 @@ import { Icon, Btn, Collapsible, Field, Segment, Tooltip } from '../components/u
 import { useForm, Block, FieldBlock, Input, TextArea, YesNo, ChipList, Choice, sarFmt } from '../components/FormKit.jsx';
 import { AREA_OPTS, DELIVERY_OPTS, natureOf, priorityName, aboveRange } from '../lib/qualGuide.js';
 import { AiTag } from '../components/AiKit.jsx';
-import { PROJECTS, COST_CENTERS, STD_GROUPS, STD_VERSION, BCM_VERDICT, RISK_RATING, NEXT_STEPS, BOQ_CATEGORIES, SECTIONS } from '../data/newRequest.js';
+import { PROJECTS, COST_CENTERS, STD_GROUPS, STD_VERSION, BCM_VERDICT, RISK_RATING, NEXT_STEPS, BOQ_CATEGORIES, SECTIONS, MANDATORY_DOCS } from '../data/newRequest.js';
 import {
   totals, lineTotal, blockers, inEaScope, visibleSteps, sectionStatus, stdQuestions, standardsFor, deploymentOf,
   bcmQuestions, tprQuestions, bcmVerdict, bcmClauses, tprRating, num,
@@ -169,20 +169,31 @@ export function ReviewStep() {
                   <>
                     <div className="pay-bar" aria-hidden="true">{f.paymentStages.map((s, i) => <span key={s.id} title={`${s.stageName}: ${num(s.percentage)}%`} style={{ width: `${num(s.percentage)}%`, background: PAY_COLORS[i % PAY_COLORS.length] }} />)}</div>
                     <div className="pay-cards">{f.paymentStages.map((s, i) => (
-                      <div key={s.id} className="pay-card"><span className="pay-swatch" style={{ background: PAY_COLORS[i % PAY_COLORS.length] }} /><span className="grow"><span className="t-body-small t-strong">{s.stageName || `Stage ${i + 1}`}</span><span className="t-caption muted">{s.itemsDeliverables || '—'}</span></span><span className="num"><span className="t-body-medium tnum">{num(s.percentage)}%</span><span className="t-caption muted tnum">{sarFmt(typeof s.amount === 'number' ? s.amount : (num(s.percentage) / 100) * t.subtotal)}</span></span></div>
+                      <div key={s.id} className="pay-card">
+                        <span className="pay-card-head"><span className="pay-num" style={{ background: PAY_COLORS[i % PAY_COLORS.length] }}>{i + 1}</span><span className="pay-name">{s.stageName || `Stage ${i + 1}`}</span></span>
+                        <span className="pay-pct tnum">{num(s.percentage)}%</span>
+                        <span className="pay-amt tnum">{sarFmt(typeof s.amount === 'number' ? s.amount : (num(s.percentage) / 100) * t.subtotal, 2)}</span>
+                        <span className="pay-del" title={s.itemsDeliverables || ''}>{s.itemsDeliverables || '—'}</span>
+                      </div>
                     ))}</div>
                   </>
                 ) : <p className="t-body-small muted" style={{ margin: 0 }}>No payment stages defined</p>}
               </Sec>
               <Sec id="tech" title="Technical evaluation" meta={`Passing ${f.technicalPassingPercentage || '—'}%`}>
-                <div className="field-grid"><Field label="Evaluator">{f.technicalCommitteeMembers[0]?.name || <span className="muted">No one selected</span>}</Field><Field label="Technical documents">{(f.technicalDocumentsList || []).length || '—'}</Field><Field label="Technical requirements">{f.technicalRequirements.length || '—'}</Field></div>
+                <div className="rv-sub"><span className="t-caption muted">Evaluator</span>
+                  {f.technicalCommitteeMembers[0] ? <span className="person-chip-sm"><span className="pc-ini">{f.technicalCommitteeMembers[0].initials}</span><span className="pc-name">{f.technicalCommitteeMembers[0].name}</span>{f.technicalCommitteeMembers[0].role && <span className="pc-role">· {f.technicalCommitteeMembers[0].role}</span>}</span> : <span className="t-body-small muted">No one selected</span>}</div>
+                <div className="rv-sub"><span className="t-caption muted">Technical documents</span>
+                  {(f.technicalDocumentsList || []).length ? <div className="doc-chips">{f.technicalDocumentsList.map((d) => <span key={d} className="doc-chip">{MANDATORY_DOCS.includes(d) && <Icon name="icon-lock" size={9} />}{d}</span>)}</div> : <span className="t-body-small muted">None listed</span>}</div>
+                <div className="rv-sub"><span className="t-caption muted">Technical requirements</span>
+                  {f.technicalRequirements.length ? <div className="table-scroll"><table className="plain-table compact rv-req"><thead><tr><th>#</th><th>Requirement</th><th>Description</th></tr></thead>
+                    <tbody>{f.technicalRequirements.map((r, i) => <tr key={r.id}><td className="muted">{i + 1}</td><td className="t-body-medium">{r.requirement || '—'}</td><td className="muted">{r.description || '—'}</td></tr>)}</tbody></table></div> : <span className="t-body-small muted">None added</span>}</div>
                 {f.evaluationCriteria.length > 0 && (
                   <div className="crit-bars">{f.evaluationCriteria.map((c) => <div key={c.id} className="crit-bar"><span className="t-body-small grow">{c.description || 'Criterion'}</span><span className="cb-track"><span style={{ width: `${num(c.weight)}%` }} /></span><span className="t-body-small tnum">{num(c.weight)}%</span></div>)}
                     <div className="crit-bar total"><span className="t-body-small t-strong grow">Total weight</span><span className={`t-body-small tnum t-strong ${t.evalPct === 100 ? 'brand-text' : 'danger-text'}`}>{t.evalPct}%</span></div></div>
                 )}
               </Sec>
               <Sec id="qual" title="Qualification criteria" meta={`Passing ${f.qualificationPassingPercentage || '—'}%`}>
-                <div className="field-grid"><Field label="Reviewer">{f.qualificationCommitteeMembers[0]?.name || <span className="muted">No one selected</span>}</Field><Field label="Open to SMEs">{aboveRange(f).length ? `No — ${aboveRange(f).length} criteria above the recommended range` : 'Yes'}</Field></div>
+                <div className="field-grid"><Field label="Reviewer">{f.qualificationCommitteeMembers[0]?.name || <span className="muted">No one selected</span>}</Field><Field label="Passing">{f.qualificationPassingPercentage ? `${f.qualificationPassingPercentage}%` : '—'}</Field><Field label="Open to SMEs">{aboveRange(f).length ? `No — ${aboveRange(f).length} criteria above the recommended range` : 'Yes'}</Field></div>
                 <table className="plain-table compact"><thead><tr><th>Criteria</th><th>Range</th><th className="num">Weight (%)</th></tr></thead>
                   <tbody>{f.qualificationCriteria.map((m) => [<tr key={m.id} className="group-row"><td colSpan={2}>{m.name}</td><td className="num">{num(m.percentage)}%</td></tr>, ...m.subCriteria.map((x) => <tr key={x.id}><td style={{ paddingLeft: 24 }}>{x.name}</td><td className="muted">{x.range || '—'}</td><td className="num">{num(x.percentage)}%</td></tr>)])}</tbody>
                   <tfoot><tr className="grand"><td colSpan={2}>Main criteria total</td><td className="num">{t.qualPct}%</td></tr></tfoot></table>
@@ -203,7 +214,7 @@ export function ReviewStep() {
     </div>
   );
 }
-const PAY_COLORS = ['#517632', '#2a6193', '#c8912f', '#6a47d6', '#0e8c8c', '#b5487a', '#868d80'];
+const PAY_COLORS = ['#3b82f6', '#8b5cf6', '#f59e0b', '#10b981', '#ec4899', '#14b8a6', '#868d80'];
 
 /** Finance review route (from the BOQ asset lines) and whether Enterprise Architecture reviews the request. */
 function RouteCards({ f }) {
@@ -515,7 +526,7 @@ export function SubmittedScreen({ rec, project, onExit, onView }) {
   const ACTIONS = [
     { icon: 'icon-eye', title: 'View request', sub: 'Open full document', primary: true, onClick: () => setDoc(true) },
     { icon: 'icon-download', title: 'Download PDF', sub: 'Save a local copy', onClick: pdf },
-    { icon: 'icon-send', title: copied ? 'Link copied' : 'Share', sub: 'Send link to colleagues', onClick: share },
+    { icon: 'icon-share', title: copied ? 'Link copied' : 'Share', sub: 'Send link to colleagues', onClick: share },
     { icon: 'icon-file', title: 'Return to Requests', sub: 'Back to My requests', onClick: onExit },
   ];
   return (

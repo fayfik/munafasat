@@ -1,3 +1,4 @@
+import { Input } from '../components/FormKit.jsx';
 // My requests: the design-review seed list (24 requests) plus the ones started in
 // this session. Select rows to export, sort any column, filter from a side panel
 // (status, type, department, created by, date, PR) with saved views, open any
@@ -320,7 +321,7 @@ function FilterPanel({ rows, applied, views, viewId, onClose, onApply, onSaveVie
           </Sect>
           <Sect title="Created on" k="date" n={f.date !== 'any' ? 1 : 0}>
             <div className="f-radios">{DATES.map(([k, l]) => <label key={k} className="f-opt"><input type="radio" name="f-date" checked={f.date === k} onChange={() => upd({ ...f, date: k })} /><span className="grow">{l}</span></label>)}</div>
-            {f.date === 'custom' && <div className="f-range"><label><span className="t-caption muted">From</span><input type="date" className="finput" value={f.from} onChange={(e) => upd({ ...f, from: e.target.value })} /></label><label><span className="t-caption muted">To</span><input type="date" className="finput" value={f.to} onChange={(e) => upd({ ...f, to: e.target.value })} /></label></div>}
+            {f.date === 'custom' && <div className="f-range"><label><span className="t-caption muted">From</span><Input type="date" value={f.from} onChange={(e) => upd({ ...f, from: e.target.value })} /></label><label><span className="t-caption muted">To</span><Input type="date" value={f.to} onChange={(e) => upd({ ...f, to: e.target.value })} /></label></div>}
           </Sect>
           <Sect title="PR number" k="pr" n={f.pr !== 'any' ? 1 : 0}>
             {PRS.map(([k, l]) => <label key={k} className="f-opt"><input type="radio" name="f-pr" checked={f.pr === k} onChange={() => upd({ ...f, pr: k })} /><span className="grow">{l}</span><span className="t-caption muted tnum">{k === 'any' ? '' : facet('pr', (r) => (k === 'has') === !!r.prNumber)}</span></label>)}

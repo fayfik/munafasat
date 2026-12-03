@@ -1,3 +1,4 @@
+import { deleted } from '../lib/undo.js';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Icon, Btn, Tooltip } from '../components/ui.jsx';
 import { FormCtx, Dialog } from '../components/FormKit.jsx';
@@ -56,7 +57,14 @@ export function NewRequest({ id, onExit, onOpen, onView }) {
     add: (row) => set(k, (xs) => [...xs, { id: uid(), ...row }]),
     addMany: (rows) => set(k, (xs) => [...xs, ...rows.map((r) => ({ id: uid(), ...r }))]),
     update: (rid, p) => set(k, (xs) => xs.map((r) => (r.id === rid ? { ...r, ...p } : r))),
-    remove: (rid) => set(k, (xs) => xs.filter((r) => r.id !== rid)),
+    remove: (rid) => set(k, (xs) => {
+      const i = xs.findIndex((r) => r.id === rid); if (i < 0) return xs;
+      const row = xs[i];
+      const name = row.itemName || row.name || row.title || row.label;
+      // Announce after this update; Undo puts the row back where it was.
+      setTimeout(() => deleted(name ? `“${name}” deleted` : 'Entry deleted', () => set(k, (ys) => (ys.some((r) => r.id === row.id) ? ys : [...ys.slice(0, i), row, ...ys.slice(i)]))));
+      return xs.filter((r) => r.id !== rid);
+    }),
     move: (rid, dir) => set(k, (xs) => { const i = xs.findIndex((r) => r.id === rid); const j = i + dir; if (i < 0 || j < 0 || j >= xs.length) return xs; const n = [...xs]; [n[i], n[j]] = [n[j], n[i]]; return n; }),
     clear: () => set(k, []),
   }), [set]);

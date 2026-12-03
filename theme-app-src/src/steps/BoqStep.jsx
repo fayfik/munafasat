@@ -1,3 +1,4 @@
+import { deleted } from '../lib/undo.js';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Icon, Btn, Segment, Tooltip } from '../components/ui.jsx';
@@ -465,7 +466,7 @@ function ItemDialog({ row, em, budgeted, due, focusKey, onClose, onSave }) {
           )}
           <FieldBlock label="Supporting documents" optional wide hint={mp ? 'CVs, certificates, or any supporting document for this role.' : 'Specs, drawings, quotes or any supporting document for this item.'}>
             <div className="item-files">
-              {(r.files || []).map((x, i) => <span key={i} className="chip file-chip"><Icon name="icon-file" size={14} />{x.name}<span className="muted tnum">{x.size}</span><button type="button" className="chip-x" aria-label={`Remove ${x.name}`} onClick={() => setR((y) => ({ ...y, files: y.files.filter((_, j) => j !== i) }))}><Icon name="icon-x" size={12} /></button></span>)}
+              {(r.files || []).map((x, i) => <span key={i} className="chip file-chip"><Icon name="icon-file" size={14} />{x.name}<span className="muted tnum">{x.size}</span><button type="button" className="chip-x" aria-label={`Remove ${x.name}`} onClick={() => { setR((y) => ({ ...y, files: y.files.filter((_, j) => j !== i) })); deleted(`“${x.name}” removed`, () => setR((y) => ({ ...y, files: [...(y.files || []).slice(0, i), x, ...(y.files || []).slice(i)] }))); }}><Icon name="icon-x" size={12} /></button></span>)}
               <label className="btn btn-secondary-sm"><Icon name="icon-upload" size={16} />Attach files<input type="file" multiple hidden onChange={(e) => { const fs = Array.from(e.target.files || []).map((x) => ({ name: x.name, size: x.size > 1e6 ? `${(x.size / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(x.size / 1e3))} KB` })); setR((y) => ({ ...y, files: [...(y.files || []), ...fs] })); e.target.value = ''; }} /></label>
             </div>
           </FieldBlock>
