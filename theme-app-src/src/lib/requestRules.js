@@ -340,3 +340,22 @@ export function blockers(f, routeConfirmed) {
   }
   return out;
 }
+
+/** Each stage's due date when stages run back to back from the contract start date. */
+export function stageDates(stages, startDate) {
+  if (!startDate) return stages.map(() => '');
+  let d = new Date(`${startDate}T12:00:00`);
+  if (Number.isNaN(+d)) return stages.map(() => '');
+  return stages.map((s) => {
+    const n = num(s.durationDays);
+    if (!n) return '';
+    d = new Date(d); d.setDate(d.getDate() + n);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  });
+}
+/** Stage due dates that are out of order or before the start date. */
+export function stageDateIssues(stages, startDate) {
+  const out = {}; let prev = startDate || '';
+  stages.forEach((s) => { if (!s.dueDate) return; if (prev && s.dueDate < prev) out[s.id] = startDate && s.dueDate < startDate ? 'Before the contract start date' : 'Earlier than the stage before'; prev = s.dueDate; });
+  return out;
+}

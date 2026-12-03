@@ -189,12 +189,12 @@ export const AI_EM_BOQ = [
 ];
 
 export const AI_PAYMENTS = [
-  { stageName: 'Contract signing & kickoff', itemsDeliverables: 'Project charter, kickoff meeting minutes', percentage: 15 },
-  { stageName: 'System design approval', itemsDeliverables: 'Solution architecture, integration design document', percentage: 20 },
-  { stageName: 'Development & configuration', itemsDeliverables: 'Configured system in staging, data migration', percentage: 25 },
-  { stageName: 'UAT sign-off', itemsDeliverables: 'UAT completion certificate, defect resolution log', percentage: 20 },
-  { stageName: 'Go-live & training', itemsDeliverables: 'Production go-live, training completion certificates', percentage: 15 },
-  { stageName: 'Project closure', itemsDeliverables: 'Project closure report, warranty activation', percentage: 5 },
+  { stageName: 'Contract signing & kickoff', durationDays: 14, itemsDeliverables: 'Project charter, kickoff meeting minutes', percentage: 15 },
+  { stageName: 'System design approval', durationDays: 45, itemsDeliverables: 'Solution architecture, integration design document', percentage: 20 },
+  { stageName: 'Development & configuration', durationDays: 60, itemsDeliverables: 'Configured system in staging, data migration', percentage: 25 },
+  { stageName: 'UAT sign-off', durationDays: 30, itemsDeliverables: 'UAT completion certificate, defect resolution log', percentage: 20 },
+  { stageName: 'Go-live & training', durationDays: 30, itemsDeliverables: 'Production go-live, training completion certificates', percentage: 15 },
+  { stageName: 'Project closure', durationDays: 30, itemsDeliverables: 'Project closure report, warranty activation', percentage: 5 },
 ];
 
 export const MANDATORY_DOCS = ['Vendor Technical Proposal (Arabic & English)', 'Valid Commercial Registration (CR)', 'Cybersecurity Compliance Certificate (NCA ECC-1:2018)', 'Proposed Team CVs & Certifications'];

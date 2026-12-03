@@ -1,3 +1,5 @@
+import { fmtGregorian } from './DateField.jsx';
+import { stageDates } from '../lib/requestRules.js';
 import { Children, cloneElement, useEffect, useRef, useState } from 'react';
 import { Icon, Btn, Collapsible, Avatar, Tags } from './ui.jsx';
 import { useTask, CommentBox } from './ReviewKit.jsx';
@@ -124,9 +126,9 @@ export function RequestDetails() {
       <C id="sec-pay" label="Payment schedule" className="c-section">
         <Collapsible title="Payment schedule" meta={`${r.payments.length} stages · adds up to 100%`}>
           <table className="plain-table">
-            <thead><tr><th>#</th><th>Stage</th><th>Deliverables</th><th className="num">%</th><th className="num">Amount</th></tr></thead>
-            <tbody>{r.payments.map(([n, d, p], i) => <C key={n} as="tr" id={`pay-${i}`} label={`Payment stage ${i + 1} — ${n}`}><td className="muted">{i + 1}</td><td>{n}</td><td className="muted">{d}</td><td className="num">{p}%</td><td className="num">{sar(total * p / 100)}</td></C>)}</tbody>
-            <tfoot><tr className="grand"><td colSpan={3}>Total</td><td className="num">100%</td><td className="num">{sar(total)}</td></tr></tfoot>
+            <thead><tr><th>#</th><th>Stage</th><th>Deliverables</th><th className="num">Duration</th><th>Due</th><th className="num">%</th><th className="num">Amount</th></tr></thead>
+            <tbody>{r.payments.map(([n, d, p, days], i) => { const due = payDue(r.start, r.payments, i); return <C key={n} as="tr" id={`pay-${i}`} label={`Payment stage ${i + 1} — ${n}`}><td className="muted">{i + 1}</td><td>{n}</td><td className="muted">{d}</td><td className="num">{days ? `${days} days` : '—'}</td><td className="tnum">{due ? fmtGregorian(due) : '—'}</td><td className="num">{p}%</td><td className="num">{sar(total * p / 100)}</td></C>; })}</tbody>
+            <tfoot><tr className="grand"><td colSpan={5}>Total</td><td className="num">100%</td><td className="num">{sar(total)}</td></tr></tfoot>
           </table>
         </Collapsible>
       </C>
@@ -244,4 +246,12 @@ function BoqChart({ boq, total }) {
       ))}
     </ul>
   );
+}
+
+/** A seeded stage's due date: stages run back to back from the request's start date. */
+function payDue(start, payments, i) {
+  const d = start ? new Date(start) : null;
+  if (!d || Number.isNaN(+d)) return '';
+  const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  return stageDates(payments.map(([, , , days]) => ({ durationDays: days })), iso)[i];
 }

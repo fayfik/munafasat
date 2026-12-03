@@ -929,3 +929,4 @@ select.sh-cell { appearance: auto; cursor: pointer; }
 .finput.sh-cell.sh-date:hover { background: var(--bg-subtle); }
 .finput.sh-cell.sh-date.miss { background: var(--amber-50); box-shadow: inset 0 0 0 1px var(--amber-border); }
 .submitted-body h1 { margin: 0; }
+.pay-foot { align-items: center; flex-wrap: wrap; }

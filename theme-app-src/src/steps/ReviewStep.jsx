@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Dialog } from '../components/FormKit.jsx';
 import { useActor } from '../state/actor.jsx';
 import { downloadPdf } from '../lib/pdf.js';
+import { useCalendar, fmtGregorian, fmtHijri } from '../components/DateField.jsx';
 import { Icon, Btn, Collapsible, Field, Segment, Tooltip } from '../components/ui.jsx';
 import { useForm, Block, FieldBlock, Input, TextArea, YesNo, ChipList, Choice, sarFmt } from '../components/FormKit.jsx';
 import { AREA_OPTS, DELIVERY_OPTS, natureOf, priorityName, aboveRange } from '../lib/qualGuide.js';
@@ -58,6 +59,8 @@ const DOT_CLS = { done: 'done', missing: 'missing', todo: 'todo' };
 /* Review & confirm (design-review ReviewConfirm): the AI pre-review runs first; once it's done the
    request overview, executive summary, route cards and every section of the request appear. */
 export function ReviewStep() {
+  const cal = useCalendar();
+  const fmtDate = (v) => (cal === 'hijri' ? fmtHijri(v) : fmtGregorian(v));
   const { f, set, goto, em, routeConfirmed } = useForm();
   const [phase, setPhase] = useState(em || f.preReviewRan ? 'done' : 'running');
   const t = totals(f);
@@ -173,7 +176,7 @@ export function ReviewStep() {
                         <span className="pay-card-head"><span className="pay-num" style={{ background: PAY_COLORS[i % PAY_COLORS.length] }}>{i + 1}</span><span className="pay-name">{s.stageName || `Stage ${i + 1}`}</span></span>
                         <span className="pay-pct tnum">{num(s.percentage)}%</span>
                         <span className="pay-amt tnum">{sarFmt(typeof s.amount === 'number' ? s.amount : (num(s.percentage) / 100) * t.subtotal, 2)}</span>
-                        <span className="pay-del" title={s.itemsDeliverables || ''}>{s.itemsDeliverables || '—'}</span>
+                        <span className="pay-del" title={s.itemsDeliverables || ''}>{[s.dueDate && fmtDate(s.dueDate), num(s.durationDays) ? `${num(s.durationDays)} days` : ''].filter(Boolean).join(' · ') || s.itemsDeliverables || '—'}</span>
                       </div>
                     ))}</div>
                   </>
@@ -583,7 +586,7 @@ function FullDocument({ f, t, em }) {
       {sec('Purpose', <p className="t-body-small">{f.purpose}</p>, !!f.purpose)}
       {sec('Scope of work', <p className="t-body-small fd-pre">{f.scopeOfWork}</p>, !!f.scopeOfWork)}
       {sec('Bill of quantities', table(['Item', 'Qty', 'Unit price', 'Total'], f.boqItems.map((r) => [r.itemName || 'Untitled item', `${r.quantity || 1} ${r.unitOfMeasure || r.orderUnit || ''}`, sarFmt(Number(r.unitPrice) || 0), sarFmt(lineTotal(r, em))]), 'No items added'))}
-      {sec('Payment stages', table(['Stage', 'Deliverables', '%'], f.paymentStages.map((p) => [p.stageName || '—', p.itemsDeliverables || '—', `${p.percentage || 0}%`]), 'No payment stages defined'), !em)}
+      {sec('Payment stages', table(['Stage', 'Deliverables', 'Due', '%'], f.paymentStages.map((p) => [p.stageName || '—', p.itemsDeliverables || '—', [p.dueDate && fmtGregorian(p.dueDate), num(p.durationDays) ? `${num(p.durationDays)} days` : ''].filter(Boolean).join(' · ') || '—', `${p.percentage || 0}%`]), 'No payment stages defined'), !em)}
       {sec('Evaluation criteria', table(['Criterion', 'Weight'], f.evaluationCriteria.map((c) => [c.requirement || c.name || c.description || '—', `${c.weight || 0}%`]), 'No evaluation criteria'), !em)}
       {sec('Qualification criteria', table(['Main category', 'Weight'], f.qualificationCriteria.map((m) => [m.name, `${m.percentage || 0}%`]), 'No qualification criteria'), !em)}
       {sec('Attachments', f.attachments.length ? <ul className="fd-list t-body-small">{f.attachments.map((a) => <li key={a.id || a.name}>{a.name}</li>)}</ul> : <p className="t-body-small muted">No attachments uploaded (optional)</p>)}
