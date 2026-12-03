@@ -61,10 +61,10 @@ const CYBER_REQ = [
   { requirement: 'Security event logging', description: 'All administrative and access events are logged and forwarded to the organisation SIEM for 12 months.' },
 ];
 const DC_PAY = [
-  { stageName: 'Mobilisation & site survey', itemsDeliverables: 'Site survey report, detailed design, delivery plan', percentage: 10 },
-  { stageName: 'Hardware delivery', itemsDeliverables: 'Delivered equipment, serial-number register, delivery notes', percentage: 40 },
-  { stageName: 'Installation & cut-over', itemsDeliverables: 'Installed and configured equipment, cut-over report', percentage: 30 },
-  { stageName: 'Final acceptance', itemsDeliverables: 'Acceptance certificate, as-built documents, training records', percentage: 20 },
+  { stageName: 'Mobilisation & site survey', durationDays: 30, itemsDeliverables: 'Site survey report, detailed design, delivery plan', percentage: 10 },
+  { stageName: 'Hardware delivery', durationDays: 60, itemsDeliverables: 'Delivered equipment, serial-number register, delivery notes', percentage: 40 },
+  { stageName: 'Installation & cut-over', durationDays: 45, itemsDeliverables: 'Installed and configured equipment, cut-over report', percentage: 30 },
+  { stageName: 'Final acceptance', durationDays: 30, itemsDeliverables: 'Acceptance certificate, as-built documents, training records', percentage: 20 },
 ];
 
 /** Section rows a library project offers. kind: payment · requirements · criteria · documents · qualification */

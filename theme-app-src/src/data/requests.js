@@ -54,12 +54,12 @@ const QUALIFICATION = {
 };
 
 const PAYMENT_STAGES = [
-  ['Contract signing & kickoff', 'Signed contract, project charter and mobilised team', 15],
-  ['Design approval', 'Approved blueprint and solution design documents', 20],
-  ['Build & configuration', 'Configured system, developments and unit test evidence', 25],
-  ['UAT sign-off', 'SIT and UAT completed with no open critical defects', 20],
-  ['Go-live & training', 'Production cut-over and all 6 training batches delivered', 15],
-  ['Project closure', 'Hypercare exit and final acceptance certificate', 5],
+  ['Contract signing & kickoff', 'Signed contract, project charter and mobilised team', 15, 14],
+  ['Design approval', 'Approved blueprint and solution design documents', 20, 45],
+  ['Build & configuration', 'Configured system, developments and unit test evidence', 25, 60],
+  ['UAT sign-off', 'SIT and UAT completed with no open critical defects', 20, 30],
+  ['Go-live & training', 'Production cut-over and all 6 training batches delivered', 15, 30],
+  ['Project closure', 'Hypercare exit and final acceptance certificate', 5, 30],
 ];
 
 const TERMS = 'Vendor must hold valid Saudi registrations; prices are fixed for the contract duration; warranty of 12 months from final acceptance; penalties for delay up to 10% of the contract value.';

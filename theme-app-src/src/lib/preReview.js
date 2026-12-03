@@ -33,9 +33,9 @@ export function preReview(f) {
   // Finance
   if (!f.paymentStages.length || t.payPct !== 100) {
     const rows = [
-      { stageName: 'Contract signing & mobilisation', itemsDeliverables: 'Signed contract, project plan, kickoff minutes', percentage: 15 },
-      { stageName: 'Delivery & implementation', itemsDeliverables: names.join(', ') || 'Configured solution', percentage: 55 },
-      { stageName: 'Final acceptance & handover', itemsDeliverables: 'Acceptance certificate, handover documents, training records', percentage: 30 },
+      { stageName: 'Contract signing & mobilisation', durationDays: 30, itemsDeliverables: 'Signed contract, project plan, kickoff minutes', percentage: 15 },
+      { stageName: 'Delivery & implementation', durationDays: 120, itemsDeliverables: names.join(', ') || 'Configured solution', percentage: 55 },
+      { stageName: 'Final acceptance & handover', durationDays: 30, itemsDeliverables: 'Acceptance certificate, handover documents, training records', percentage: 30 },
     ];
     out.push({ id: 'fin-pay', dept: 'finance', severity: 'return', step: 'payment', title: f.paymentStages.length ? `Payment stages add up to ${t.payPct}%, not 100%` : 'No payment schedule',
       why: 'Finance can’t commit the budget without a schedule that totals 100% and ties each payment to a deliverable.',
