@@ -127,6 +127,7 @@ export function TechStep() {
         onApply={(ids) => { const add = REQ_LIBRARY.filter((g) => ids.includes(g.id)).flatMap((g) => g.rows).filter((r) => !haveReqTitles.has(r.requirement)); const keep = f.technicalRequirements.filter((r) => (r.requirement || '').trim() || (r.description || '').trim()); set('technicalRequirements', [...keep, ...add.map((r) => ({ id: uid(), ...r }))]); }} />
       <LibraryPicker open={lib === 'eval'} onClose={() => setLib(null)} title="Use a standard set of criteria" sub={f.evaluationCriteria.length ? 'Pick the set closest to what you’re buying. It replaces the current criteria; adjust the weights after.' : 'Pick the set closest to what you’re buying, then adjust the weights.'}
         options={CRITERIA_SETS.map((c) => ({ id: c.id, title: c.title, desc: c.desc }))} cta="Use this set"
+        confirmReplace={f.evaluationCriteria.length ? `This replaces your ${f.evaluationCriteria.length} current criteri${f.evaluationCriteria.length === 1 ? 'on' : 'a'}. Replace them?` : undefined}
         onApply={(id) => { ev.clear(); ev.addMany(CRITERIA_SETS.find((c) => c.id === id).rows.map((x) => ({ ...x }))); }} />
       <ConfirmDelete open={!!del} onClose={() => setDel(null)} onConfirm={() => (del === 'req' ? req.clear() : ev.clear())} title={del === 'req' ? 'Delete all requirements?' : 'Delete all criteria?'} />
     </div>
