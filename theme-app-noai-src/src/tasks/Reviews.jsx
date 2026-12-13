@@ -232,8 +232,8 @@ export function ProcQualification() {
   const p = request.profile || {};
   const [drafts, setDrafts] = useState({});
   // Standard comment for each criterion above the typical range, with a value inside it (from the range table).
-  const toSuggest = q.groups.flatMap((g, gi) => g.subs.map((s, si) => ({ s, gi, si, gd: subGuide(request, gi, si) }))).filter((x) => x.gd?.above && !review.decisions[`pq-${x.s.id}`]);
-  const suggest = () => setDrafts(Object.fromEntries(toSuggest.map(({ s, gi, si, gd }) => [s.id, `Above the typical range (${gd.text}). Suggest: ${suggestedRange(`qs-${gi + 1}-${si + 1}`, formLike(request))}.`])));
+  const toSuggest = q.groups.flatMap((g, gi) => g.subs.map((s, si) => ({ s, gi, si, gd: subGuide(request, gi, si) }))).filter((x) => x.gd?.above && !review.decisions[`pq-${x.s.id}`] && !drafts[x.s.id]);
+  const suggest = () => setDrafts((d) => ({ ...d, ...Object.fromEntries(toSuggest.map(({ s, gi, si, gd }) => [s.id, `Above the typical range (${gd.text}). Suggest: ${suggestedRange(`qs-${gi + 1}-${si + 1}`, formLike(request))}.`])) }));
   useEffect(() => { setGates({ approve: done < keys.length ? `Review all ${keys.length} criteria first.` : commented ? 'You commented on criteria — return the request instead.' : true }); }, [done, commented]);
   return (
     <div className="stack">
