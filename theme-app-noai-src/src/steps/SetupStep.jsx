@@ -47,7 +47,7 @@ export function SetupStep() {
       <SimilarRequests project={p} />
 
 
-      <Block title={em ? 'Purpose of purchase' : 'Purpose of this request'} info="Say why these items are needed. Your manager returns requests that don’t." actions={p?.purpose && <ActBtn label="Copy the project’s budget purpose" icon="icon-doc" onRun={() => set('purpose', [p.purpose, f.purpose].filter(Boolean).join(' '))} />}>
+      <Block title={em ? 'Purpose of purchase' : 'Purpose of this request'} info="Say why these items are needed. Your manager returns requests that don’t." actions={p?.purpose && !(f.purpose || '').includes(p.purpose) && <ActBtn label="Start from the project’s purpose" icon="icon-doc" onRun={() => set('purpose', [p.purpose, f.purpose].filter(Boolean).join(' '))} />}>
         <FieldBlock id="q-purpose">
           <TextArea id="q-purpose-input" rows={4} value={f.purpose} onChange={(e) => set('purpose', e.target.value)} placeholder={em ? 'Why are these items being purchased, and who will use them?' : 'What problem does this solve, who uses it, and why now?\ne.g. Replace the paper-based approval process in Finance with a system for 200 users before the FY27 audit.'} aria-label="Purpose" />
           <div className="with-tag">
