@@ -57,6 +57,7 @@ export function DateField({ value, onChange, min, max, disabled, className = '',
     document.addEventListener('keydown', k, true); document.addEventListener('mousedown', out); window.addEventListener('scroll', follow, true); window.addEventListener('resize', place);
     return () => { document.removeEventListener('keydown', k, true); document.removeEventListener('mousedown', out); window.removeEventListener('scroll', follow, true); window.removeEventListener('resize', place); };
   }, [open]);
+  // Inside a modal <dialog> the calendar must live in the dialog, or the top layer hides it.
   const m = monthOf(anchor, c);
   const lead = m.days[0].getDay(); // weeks start on Sunday
   const today = iso(new Date());
@@ -92,7 +93,7 @@ export function DateField({ value, onChange, min, max, disabled, className = '',
             {value ? <><span>{fmtGregorian(value)}</span><span>{fmtHijri(value)}</span></> : <span>No date selected</span>}
             <button type="button" className="link-btn t-caption" onClick={() => pick(new Date())} disabled={off(new Date())}>Today</button>
           </div>
-        </div>, document.body)}
+        </div>, btn.current?.closest('dialog[open]') || document.body)}
     </>
   );
 }
