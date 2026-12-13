@@ -76,6 +76,7 @@ export function PaymentStep() {
       {f.paymentStages.length > 0 && <TotalBar label="Total" value={Math.round(t.payPct * 100) / 100} extra={base ? <span className="t-caption muted">of {sarFmt(base)} before VAT</span> : null} />}
       <LibraryPicker open={pick} onClose={() => setPick(false)} title="Use a standard schedule" sub={f.paymentStages.length ? 'Pick the schedule closest to your delivery. It replaces the current stages; edit the names, deliverables and shares after.' : 'Pick the schedule closest to your delivery, then edit the names, deliverables and shares.'}
         options={PAY_SCHEDULES.map((x) => ({ id: x.id, title: x.title, desc: x.desc }))} cta="Use schedule"
+        confirmReplace={f.paymentStages.length ? `This replaces your ${f.paymentStages.length} current stage${f.paymentStages.length === 1 ? '' : 's'}. Replace them?` : undefined}
         onApply={(id) => { rows.clear(); rows.addMany(dated(PAY_SCHEDULES.find((x) => x.id === id).rows.map((x) => ({ ...x })))); }} />
       <ConfirmDelete open={confirmAll} onClose={() => setConfirmAll(false)} onConfirm={rows.clear} title="Delete all payment stages?" />
     </div>

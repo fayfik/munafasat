@@ -6,15 +6,18 @@ import { Btn } from './ui.jsx';
 import { Dialog } from './FormKit.jsx';
 import { LIBRARY_VERSION } from '../data/library.js';
 
-export function LibraryPicker({ open, onClose, title, sub, options, multi = false, cta = 'Insert', onApply, initial, note }) {
+export function LibraryPicker({ open, onClose, title, sub, options, multi = false, cta = 'Insert', onApply, initial, note, confirmReplace }) {
   const [pick, setPick] = useState(multi ? [] : options[0]?.id);
-  useEffect(() => { if (open) setPick(initial ?? (multi ? [] : options[0]?.id)); }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [ask, setAsk] = useState(false);
+  useEffect(() => { if (open) { setPick(initial ?? (multi ? [] : options[0]?.id)); setAsk(false); } }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
   const toggle = (id) => setPick((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
   const count = multi ? pick.length : 1;
   const apply = () => { onApply(multi ? pick : pick); onClose(); };
   return (
     <Dialog open={open} onClose={onClose} title={title} sub={sub}
-      foot={<><span className="t-caption muted grow lib-version">{LIBRARY_VERSION}</span><Btn variant="secondary" onClick={onClose}>Cancel</Btn><Btn variant="primary" onClick={apply} disabled={multi && !count}>{typeof cta === 'function' ? cta(count) : cta}</Btn></>}>
+      foot={ask
+        ? <><span className="t-body-small grow lib-ask" role="alert">{confirmReplace}</span><Btn variant="secondary" onClick={() => setAsk(false)}>Back</Btn><Btn variant="primary" onClick={apply} data-lib-replace>Replace</Btn></>
+        : <><span className="t-caption muted grow lib-version">{LIBRARY_VERSION}</span><Btn variant="secondary" onClick={onClose}>Cancel</Btn><Btn variant="primary" onClick={() => (confirmReplace ? setAsk(true) : apply())} disabled={multi && !count}>{typeof cta === 'function' ? cta(count) : cta}</Btn></>}>
       <div className="choice-stack" role={multi ? 'group' : 'radiogroup'} aria-label={title}>
         {options.map((o) => {
           const on = multi ? pick.includes(o.id) : pick === o.id;

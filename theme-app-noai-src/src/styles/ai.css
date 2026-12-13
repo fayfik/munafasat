@@ -170,3 +170,21 @@
 .rec-pill { display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: 999px; background: var(--brand-50); border: 1px solid var(--brand-100); color: var(--brand-700); font-size: 10px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
 .cm-filing { gap: 10px; }
 .cat-note { display: flex; align-items: center; gap: 6px; margin: -8px 0 0; }
+
+/* Scope template picker: tiles + editable preview */
+.dialog.sheet.tpl-sheet { width: min(980px, calc(100vw - 32px)); }
+.tpl-pick { display: grid; grid-template-columns: minmax(0, 260px) minmax(0, 1fr); gap: 16px; min-height: 420px; }
+.tpl-list { display: flex; flex-direction: column; gap: 8px; }
+.tpl-tile { display: flex; flex-direction: column; gap: 2px; text-align: left; padding: 12px 14px; border: 1px solid var(--border-default); border-radius: 12px; background: var(--bg-surface); color: inherit; font: inherit; cursor: pointer; }
+.tpl-tile:hover { border-color: var(--border-strong, var(--ink-muted)); }
+.tpl-tile.on { border-color: var(--brand-primary, #4e7a2f); box-shadow: inset 0 0 0 1px var(--brand-primary, #4e7a2f); background: var(--bg-subtle, #f6f8f3); }
+.tpl-tile:focus-visible { outline: 2px solid var(--brand-primary, #4e7a2f); outline-offset: 2px; }
+.tpl-edited { align-self: flex-start; margin-top: 4px; padding: 1px 8px; border-radius: 99px; background: var(--bg-subtle, #eef2e8); color: var(--ink-secondary, inherit); }
+.tpl-view { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.tpl-view-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.tpl-text { flex: 1; min-height: 360px; resize: vertical; font: inherit; line-height: 1.55; padding: 12px 14px; white-space: pre-wrap; }
+.tpl-holes { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.tpl-holes .link-btn { display: inline-flex; align-items: center; gap: 4px; }
+.lib-ask { color: var(--ink-primary); }
+@media (max-width: 720px) { .tpl-pick { grid-template-columns: minmax(0, 1fr); } .tpl-list { flex-direction: row; overflow-x: auto; } .tpl-tile { min-width: 200px; } .tpl-text { min-height: 280px; } }
+@media (max-width: 600px) { .tpl-sheet .lib-version { display: none; } }

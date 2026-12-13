@@ -3,6 +3,7 @@ import { Icon, Btn } from '../components/ui.jsx';
 import { useForm, Block, FieldBlock, TextArea, Input, NumInput, DetailMeter, ActBtn, Dialog } from '../components/FormKit.jsx';
 import { PrefillTag } from '../components/AiKit.jsx';
 import { LibraryPicker } from '../components/LibraryPicker.jsx';
+import { ScopeTemplatePicker } from '../components/ScopeTemplatePicker.jsx';
 import { SCOPE_TEMPLATES, CLAUSES, LOCATIONS, placeholdersIn } from '../data/library.js';
 import { Segment } from '../components/ui.jsx';
 import { PROJECTS, CATEGORIES, DEPARTMENTS } from '../data/newRequest.js';
@@ -19,7 +20,7 @@ export function ScopeStep() {
   const { f, set } = useForm();
   const [wf, setWf] = useState(false);
   const [pick, setPick] = useState(null); // 'scope' | 'terms'
-  const tpl = SCOPE_TEMPLATES.find((t) => t.text === f.scopeOfWork);
+  const tpl = SCOPE_TEMPLATES.find((t) => t.id === f.scopeTemplate) || SCOPE_TEMPLATES.find((t) => t.text === f.scopeOfWork);
   const holes = placeholdersIn(f.scopeOfWork);
   const addClauses = (ids) => {
     const text = CLAUSES.filter((c) => ids.includes(c.id)).map((c) => c.text);
@@ -66,7 +67,7 @@ export function ScopeStep() {
       <Block title="Scope of work" info="Describe the full scope, deliverable expectations and technical requirements. Say what is delivered, where, by whom, and what is out of scope." actions={<ActBtn label="Insert scope template" onRun={() => setPick('scope')} />}>
         <FieldBlock id="q-scope" error={holes.length ? `Replace the ${holes.length} bracketed placeholder${holes.length === 1 ? '' : 's'}, like ${holes[0]}, before you continue.` : ''}>
           <TextArea id="q-scope-input" rows={holes.length || tpl ? 14 : 8} value={f.scopeOfWork} onChange={(e) => set('scopeOfWork', e.target.value)} placeholder={'Say what is delivered, where, by whom, and what is out of scope.\ne.g. Supply and implementation of an e-procurement system for 200 users, hosted in the Kingdom, with SAP ECC integration and 12 months of support.'} aria-label="Scope of work" />
-          <div className="with-tag"><DetailMeter text={f.scopeOfWork} min={MIN_WORDS.scope} />{tpl && <PrefillTag>{`From the “${tpl.title}” template — fill in the brackets`}</PrefillTag>}</div>
+          <div className="with-tag"><DetailMeter text={f.scopeOfWork} min={MIN_WORDS.scope} />{tpl && <PrefillTag>{holes.length ? `From the “${tpl.title}” template — fill in the brackets` : `From the “${tpl.title}” template`}</PrefillTag>}</div>
         </FieldBlock>
       </Block>
 
@@ -98,9 +99,8 @@ export function ScopeStep() {
         </div>
       </Block>
 
-      <LibraryPicker open={pick === 'scope'} onClose={() => setPick(null)} title="Insert a scope template" sub="Pick the template closest to what you're buying. It replaces the current scope; fill in every [bracketed] part before you continue."
-        options={SCOPE_TEMPLATES.map((t) => ({ id: t.id, title: t.title, desc: t.desc }))} cta="Insert template"
-        onApply={(id) => set('scopeOfWork', SCOPE_TEMPLATES.find((t) => t.id === id).text)} />
+      <ScopeTemplatePicker open={pick === 'scope'} onClose={() => setPick(null)} templates={SCOPE_TEMPLATES} current={f.scopeOfWork}
+        onInsert={(text, mode, id) => { set('scopeOfWork', mode === 'append' ? `${String(f.scopeOfWork || '').trimEnd()}\n\n${text}` : text); set('scopeTemplate', id); }} />
       <LibraryPicker open={pick === 'terms'} onClose={() => setPick(null)} title="Add standard clauses" sub="Tick the clauses that apply. They are added to the end of the terms as approved text."
         multi options={CLAUSES.map((c) => ({ id: c.id, title: c.title, desc: c.text, disabled: usedClauses.includes(c.id) }))} cta={(n) => (n ? `Add ${n} clause${n === 1 ? '' : 's'}` : 'Add clauses')}
         onApply={addClauses} />
